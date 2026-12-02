@@ -28,6 +28,8 @@ modelRoles:
   commit: opencode-go/claude-haiku-5-5:low
   # Different lab from the DeepSeek driver and the Kimi planner. glm-5.3-flash: $60 cap, 0-day retention.
   advisor: opencode-go/glm-5.3-flash:high
+  # Keyless search backend; the global web role points to google-antigravity, which is outside Go.
+  web: web/duckduckgo
 
 advisor:
   enabled: true
@@ -39,6 +41,8 @@ prewalk:
   enabled: false
 
 # Go-only fallbacks. Every chat chain is overridden: the global chains point to Cursor Claude.
+# No Go model serves the search kind, so the web role and chain are limited to web/* search backends: the global
+# openai-codex, xai, xai-oauth and google-antigravity LLM entries are dropped, so web queries never reach them.
 # When the Go allowance is spent every Go model fails; turn on Extra Usage on the Go console page or switch preset.
 retry:
   fallbackChains:
@@ -53,3 +57,24 @@ retry:
     memory: [opencode-go/hy4-flash:low]
     widget: [opencode-go/hy4-flash:low]
     commit: [opencode-go/hy4-flash:low]
+    web:
+      - web/perplexity
+      - web/zai
+      - web/exa
+      - web/tinyfish
+      - web/jina
+      - web/kagi
+      - web/tavily
+      - web/firecrawl
+      - web/brave
+      - web/kimi
+      - web/parallel
+      - web/synthetic
+      - web/searxng
+      - web/startpage
+      - web/duckduckgo
+      - web/ecosia
+      - web/google
+      - web/mojeek
+      - web/public
+      - web/ollama

@@ -97,6 +97,5 @@ update:
   auto: true
 disabledProviders:
   - opencode-zen
-  - opencode-go
   - google-antigravity
   - anthropic
