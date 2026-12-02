@@ -3,7 +3,7 @@
 # so login, sessions and everything not listed in the overlay are shared with plain `omp`.
 _omp_preset() {
   local name="$1"; shift
-  omp --config "$HOME/.omp/presets/$name.yml" "$@"
+  command omp --config "$HOME/.omp/presets/$name.yml" "$@"
 }
 omp-fast()     { _omp_preset fast "$@"; }
 omp-smart()    { _omp_preset smart "$@"; }
