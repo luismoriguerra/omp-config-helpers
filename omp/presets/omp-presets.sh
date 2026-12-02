@@ -11,5 +11,6 @@ omp-balanced() { _omp_preset balanced "$@"; }
 omp-anthropic() { _omp_preset anthropic "$@"; }
 omp-openai()   { _omp_preset openai "$@"; }
 omp-gemini()   { _omp_preset gemini "$@"; }
-# generic form: ompp <fast|smart|balanced|anthropic|openai|gemini|your-own> [omp args...]
+omp-go()       { _omp_preset go "$@"; }
+# generic form: ompp <fast|smart|balanced|anthropic|openai|gemini|go|your-own> [omp args...]
 ompp()         { _omp_preset "$@"; }
