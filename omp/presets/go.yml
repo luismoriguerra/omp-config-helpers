@@ -1,0 +1,55 @@
+# OpenCode Go-only preset for the $10/month Go plan (balanced-shaped, tuned for the shared allowance).
+# Go gives one dollar allowance shared by all models: 5-hour limit = 20%, weekly = 50% of the month.
+# Each model has its own monthly cap (go.monthly_usage); requests/month = cap / cost per request, and in long
+# sessions cache-read price dominates. At 100K context (5K fresh + 95K cached in, 2K out), catalog 2026-12-02:
+#   hy4-flash $100 cap ~83K req/month, deepseek-v4.1-flash $100 ~45K, glm-5.3-flash $60 ~13K, claude-haiku-5-5 $15 ~6K,
+#   glm-5.3 $200 ~5K, kimi-k3.1-pro $60 ~1.2K, qwen4-max $15 ~0.6K.
+# So the high-volume roles (default, smol, advisor) sit on the big-cap models and the expensive Kimi only plans/reviews.
+# omp bench 2026-12-02 (opencode-go, :high, 2 runs): deepseek-v4.1-flash 1.1s TTFT / 71 tok/s, hy4-flash 1.4s / 77,
+# kimi-k3.1-pro 1.8s / 61, glm-5.3 4.2s / 27, glm-5.3-flash 0.9s / 35, claude-haiku-5-5 :low 0.5s / 272.
+# Quality is [INFERENCE]: no hidden-test race was run. DeepSeek needs Region = Global in Go privacy settings and costs 2x
+# on weekdays 01:00-04:00 and 06:00-10:00 UTC; its zero-retention agreement runs through 2026-12-31.
+# Claude Haiku 5.5 on Go keeps requests 30 days (Anthropic policy); every other model chosen here is 0-day retention.
+# Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
+modelRoles:
+  # DeepSeek V4.1 Flash: docs describe improved reasoning, coding, agentic tasks and image input; 1M context, 0.15/0.6.
+  default: opencode-go/deepseek-v4.1-flash:high
+  # Low-volume, high-stakes roles: Kimi K3.1 Pro (2/10, 1M context and output).
+  slow: opencode-go/kimi-k3.1-pro:high
+  plan: opencode-go/kimi-k3.1-pro:high
+  code-review: opencode-go/kimi-k3.1-pro:high
+  pr-fixes: "@default"
+  # smol carries subagent volume: hy4-flash has the largest cap ($100) and the lowest price (0.07/0.281).
+  smol: opencode-go/hy4-flash:low
+  # Rare utility calls where latency shows: Haiku 5.5 at 272 tok/s.
+  fast: opencode-go/claude-haiku-5-5:low
+  memory: opencode-go/claude-haiku-5-5:low
+  widget: opencode-go/claude-haiku-5-5:low
+  commit: opencode-go/claude-haiku-5-5:low
+  # Different lab from the DeepSeek driver and the Kimi planner. glm-5.3-flash: $60 cap, 0-day retention.
+  advisor: opencode-go/glm-5.3-flash:high
+
+advisor:
+  enabled: true
+  # never pause the main agent waiting for review
+  syncBacklog: "off"
+
+# Prewalk would hand the session to smol, but the default (DeepSeek Flash) is already allowance-cheap: no handoff.
+prewalk:
+  enabled: false
+
+# Go-only fallbacks. Every chat chain is overridden: the global chains point to Cursor Claude.
+# When the Go allowance is spent every Go model fails; turn on Extra Usage on the Go console page or switch preset.
+retry:
+  fallbackChains:
+    default: [opencode-go/hy4-flash:high]
+    plan: [opencode-go/glm-5.3:high]
+    slow: [opencode-go/glm-5.3:high]
+    code-review: [opencode-go/glm-5.3:high]
+    pr-fixes: [opencode-go/hy4-flash:high]
+    advisor: [opencode-go/qwen3.8-flash:medium]
+    smol: [opencode-go/deepseek-v4.1-flash:low]
+    fast: [opencode-go/hy4-flash:low]
+    memory: [opencode-go/hy4-flash:low]
+    widget: [opencode-go/hy4-flash:low]
+    commit: [opencode-go/hy4-flash:low]
