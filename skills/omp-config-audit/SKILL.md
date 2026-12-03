@@ -17,7 +17,7 @@ Evaluate omp model routing and recommend changes. Measure the live config; never
 
 - **Policy:** allowed providers are `github-copilot` and `cursor`. Override with `--allowed a,b` or env `OMP_ALLOWED_PROVIDERS`.
 - **Global config:** `~/.omp/agent/config.yml`.
-- **Presets:** every `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini). These are read-only `--config` overlays, run via the `omp-<name>` and `ompp <name>` shell functions in `~/.omp/presets/omp-presets.sh`.
+- **Presets:** every `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini, go, go-smart). These are read-only `--config` overlays, run via the `omp-<name>` and `ompp <name>` shell functions in `~/.omp/presets/omp-presets.sh`.
 - **Merge rules:** overlays sit on top of global config. Mappings (`modelRoles`, `retry.fallbackChains`) deep-merge, so a preset inherits every role and chain it does not set. Scalars and arrays replace.
 
 ## Run
