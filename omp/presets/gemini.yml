@@ -1,7 +1,7 @@
 # Gemini-only coding preset: smart and balanced. Hydrogen drives, Carbon plans and reviews, Neon advises.
 # Gemini models only, served through the allowed providers (GitHub Copilot primary, Cursor fallback).
-# Copilot list prices (in/out per 1M, 2026-11-24): gemini-4-hydrogen 1.5/7.5, gemini-4-carbon 2/10,
-# gemini-4-neon 3/15. Google's Carbon price is introductory until 2026-11-30, then 4/20.
+# Copilot list prices (in/out per 1M, 2026-12-02): gemini-4-hydrogen 1.5/7.5, gemini-4-neon 3/15,
+# gemini-4-carbon 4/20 (Google's introductory 2/10 ended 2026-11-30, so Carbon now costs more than Neon).
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
 modelRoles:
   # Hydrogen is Google's everyday agentic model: Artificial Analysis index 51 at high vs 50 for Argon (Google, 2026-11-12).
@@ -50,7 +50,7 @@ prewalk:
 # Gemini-only fallbacks on Cursor. Every chat chain is overridden: the global small-role chains point to Claude Haiku.
 # Cursor's base gemini-4-* selectors have 300K context (2026-11-24); 1M is on the -1m selectors at the same price.
 # Hydrogen and Neon chains use -1m to match their 1M Copilot primaries; Cursor Carbon's 300K covers Copilot Carbon's 264K.
-# Cursor list prices (in/out per 1M, 2026-11-24): hydrogen 1.5/7.5, carbon 2/10, neon 3/15.
+# Cursor list prices (in/out per 1M, 2026-12-02): hydrogen 1.5/7.5, neon 3/15, carbon 4/20 (catalog diff 2026-12-02).
 retry:
   fallbackChains:
     default: [cursor/gemini-4-hydrogen-1m:high]
