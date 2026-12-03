@@ -40,8 +40,10 @@ modelRoles:
   memory: opencode-go/claude-haiku-5-5:low
   widget: opencode-go/claude-haiku-5-5:low
   commit: opencode-go/claude-haiku-5-5:low
-  # Different lab from the DeepSeek driver and the Kimi planner. glm-5.3-flash: $60 cap, 0-day retention.
-  advisor: opencode-go/glm-5.3-flash:high
+  # Different lab from the DeepSeek driver and the Kimi planner. Go console usage 2026-12-02 showed glm-5.3-flash as the
+  # advisor made ~1.1 calls per driver call and was 77% of spend ($3.86 of $5.03); hy4-flash has the larger cap ($100)
+  # and ~10x cheaper cache reads. Review quality vs GLM is unmeasured.
+  advisor: opencode-go/hy4-flash:high
   # Keyless search backend; the global web role points to google-antigravity, which is outside Go.
   web: web/duckduckgo
 
@@ -65,7 +67,7 @@ retry:
     slow: [opencode-go/glm-5.3:high]
     code-review: [opencode-go/glm-5.3:high]
     pr-fixes: [opencode-go/hy4-flash:high]
-    advisor: [opencode-go/qwen3.8-flash:medium]
+    advisor: [opencode-go/deepseek-v4.1-flash:high]
     smol: [opencode-go/deepseek-v4.1-flash:low]
     fast: [opencode-go/hy4-flash:low]
     memory: [opencode-go/hy4-flash:low]
