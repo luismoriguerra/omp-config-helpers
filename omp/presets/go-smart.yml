@@ -2,7 +2,9 @@
 # Use omp-go for everyday work (DeepSeek V4.1 Flash driver, cheapest on the allowance) and omp-go-smart when you want a
 # stronger, faster driver and can spend more of the Go allowance.
 # Race 2026-12-03, default models only (every other role and setting as in go.yml), 2 runs each, two spec-only tasks graded
-# by 74 and 51 hidden tests the agents could not read: Kimi K3.1 Pro :high and DeepSeek V4.1 Flash :high passed every test.
+# by 74 and 51 hidden tests kept out of the prompts and run directories (runs sandboxed from wave 2 of task A on; wave 1's
+# tool calls showed no reads of session logs, the grader or other runs): Kimi K3.1 Pro :high and DeepSeek V4.1 Flash :high
+# passed every test.
 # Kimi took 202-260 s vs 551-828 s (task A) and 111-172 s vs 258-265 s (task B), and used 0.34-0.74% of the monthly Go
 # allowance per task vs 0.029-0.064% (12-14x). Also raced on task A: GLM-5.3 536-787 s / 0.42-0.62%, HY4 1422 s / 1.02%.
 # The hidden tests did not separate the models, so "smarter" is [INFERENCE]; Kimi reached the same result in fewer requests.
