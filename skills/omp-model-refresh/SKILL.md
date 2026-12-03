@@ -17,7 +17,7 @@ Turn catalog changes and new releases into evidence-backed role recommendations.
 ## Context
 
 - **Allowed providers:** `github-copilot` and `cursor`. Override with `--allowed` or env `OMP_ALLOWED_PROVIDERS`.
-- **Scopes to recommend for:** global `~/.omp/agent/config.yml`, plus every preset in `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini). Keep the anthropic preset Claude-only, the openai preset GPT-only and the gemini preset Gemini-only.
+- **Scopes to recommend for:** global `~/.omp/agent/config.yml`, plus every preset in `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini, go, go-smart). Keep the anthropic preset Claude-only, the openai preset GPT-only, the gemini preset Gemini-only, and go / go-smart OpenCode Go-only. For the Go presets run `catalog_diff.py --allowed opencode-go` without `--save`: the snapshot holds the Copilot and Cursor baseline, and saving a Go-only catalog would replace it.
 - **Catalog snapshot:** `~/.omp/presets/catalog-snapshot.json`. Update it only after the user has seen the report.
 - **Companion skill:** `omp-config-audit`. Use its script for validation and its "Applying changes" steps.
 

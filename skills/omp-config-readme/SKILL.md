@@ -2,7 +2,7 @@
 name: omp-config-readme
 description: >-
   Teaches and explains Luis's omp (Oh My Pi) model setup on demand: model roles,
-  presets (omp-fast, omp-smart, omp-balanced, omp-anthropic, omp-openai, omp-gemini, omp-go, ompp), config layers and merge
+  presets (omp-fast, omp-smart, omp-balanced, omp-anthropic, omp-openai, omp-gemini, omp-go, omp-go-smart, ompp), config layers and merge
   rules, fallback chains, advisor, prewalk, provider boundary, and the
   omp-config-audit / omp-model-refresh skills. Use when the user asks how
   something in their omp config works, what a role or setting means, how to use
@@ -38,7 +38,7 @@ Answer questions about the omp model setup, and teach the concepts behind it.
 
 ## Quick answers
 
-- **"Which preset should I use?"** Answer from reference §3 "Which preset when". In short: `omp` by default, `omp-fast` for near-`omp-smart` quality with a default model measured faster than `omp-balanced`'s (cost no object), `omp-smart` for hard or risky work, `omp-balanced` for planned mechanical changes, and `omp-anthropic` / `omp-openai` / `omp-gemini` to switch model family (second opinion, quota or outage). `omp-gemini` runs Hydrogen `:high` with Carbon planning and review and a non-blocking Neon advisor; its default was about 5× slower than `omp-balanced`'s in the §7 race. `omp-openai` runs GPT-6.2-sol `:medium` with GPT-6.2-astra planning, review and advisor, 400K context in every role; its default was about 2× slower than `omp-balanced`'s in the 2026-11-25 race. `omp-go` is for OpenCode Go ($10 plan): DeepSeek V4.1 Flash drives, Kimi K3.1 Pro plans and reviews, and the shared Go allowance, not list price, sets the limit.
+- **"Which preset should I use?"** Answer from reference §3 "Which preset when". In short: `omp` by default, `omp-fast` for near-`omp-smart` quality with a default model measured faster than `omp-balanced`'s (cost no object), `omp-smart` for hard or risky work, `omp-balanced` for planned mechanical changes, and `omp-anthropic` / `omp-openai` / `omp-gemini` to switch model family (second opinion, quota or outage). `omp-gemini` runs Hydrogen `:high` with Carbon planning and review and a non-blocking Neon advisor; its default was about 5× slower than `omp-balanced`'s in the §7 race. `omp-openai` runs GPT-6.2-sol `:medium` with GPT-6.2-astra planning, review and advisor, 400K context in every role; its default was about 2× slower than `omp-balanced`'s in the 2026-11-25 race. `omp-go` is for OpenCode Go ($10 plan): DeepSeek V4.1 Flash drives, Kimi K3.1 Pro plans and reviews, and the shared Go allowance, not list price, sets the limit. `omp-go-smart` is `omp-go` with Kimi K3.1 Pro driving too: in the 2026-12-03 race it finished 1.8–3× faster with the same hidden-test score, at 12–14× the allowance per task.
 - **"What model am I on?"** Inside a session, `/model` → Roles. From the shell, run `overview.sh`.
 - **"Why didn't my change apply?"** Running sessions don't reload presets, a project `.omp/config.yml` may override, or `omp config get` was used with `--config`, which it ignores. See reference §6.
 - **"Is my code staying within GitHub and Cursor?"** Not enforced while `disabledProviders` is empty. See reference §4 (Provider boundary), and run the audit.

@@ -1,0 +1,95 @@
+# OpenCode Go-only preset, smart variant: identical to go.yml except that Kimi K3.1 Pro is the default (driver) model.
+# Use omp-go for everyday work (DeepSeek V4.1 Flash driver, cheapest on the allowance) and omp-go-smart when you want a
+# stronger, faster driver and can spend more of the Go allowance.
+# Race 2026-12-03, default models only (every other role and setting as in go.yml), 2 runs each, two spec-only tasks graded
+# by 74 and 51 hidden tests the agents could not read: Kimi K3.1 Pro :high and DeepSeek V4.1 Flash :high passed every test.
+# Kimi took 202-260 s vs 551-828 s (task A) and 111-172 s vs 258-265 s (task B), and used 0.34-0.74% of the monthly Go
+# allowance per task vs 0.029-0.064% (12-14x). Also raced on task A: GLM-5.3 536-787 s / 0.42-0.62%, HY4 1422 s / 1.02%.
+# The hidden tests did not separate the models, so "smarter" is [INFERENCE]; Kimi reached the same result in fewer requests.
+# Go has one shared allowance (5-hour limit 20%, weekly 50% of the month); a model's monthly limit only sets how fast that
+# model uses it. At the raced rate a task of that size costs 0.34-0.74%, about 27-58 tasks per 5-hour window.
+# DeepSeek (advisor and smol fallbacks) needs Region = Global in Go privacy settings; its zero-retention agreement runs
+# through 2026-12-31. Claude Haiku 5.5 on Go keeps requests 30 days (Anthropic policy); every other model here is 0-day.
+# Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
+# Provider boundary: omp has no allow-list, only disabledProviders, which replaces the global list in an overlay. So this
+# repeats the global entries and disables every other remote provider omp currently sees (cursor, github-copilot,
+# openrouter, nace). Without it, when no Go model can serve a request omp falls back to any logged-in provider
+# (tested 2026-12-02: cursor/claude-haiku-4-5 and openrouter/openai/gpt-5.5). opencode-go must stay out of this list.
+# local (on-device) and web (search backends) are not LLM providers and stay enabled. A provider you log in to later
+# is not blocked until you add it here.
+disabledProviders:
+  - opencode-zen
+  - google-antigravity
+  - anthropic
+  - openrouter
+  - cursor
+  - github-copilot
+  - nace
+modelRoles:
+  # Kimi K3.1 Pro (2/10, cache read 0.2, 1M context and output, image input): the raced driver (see header).
+  default: opencode-go/kimi-k3.1-pro:high
+  slow: opencode-go/kimi-k3.1-pro:high
+  plan: opencode-go/kimi-k3.1-pro:high
+  code-review: opencode-go/kimi-k3.1-pro:high
+  pr-fixes: "@default"
+  # smol carries subagent volume: hy4-flash has the lowest price (0.07/0.281) and uses the allowance slowest.
+  smol: opencode-go/hy4-flash:low
+  # Rare utility calls where latency shows: Haiku 5.5 at 272 tok/s.
+  fast: opencode-go/claude-haiku-5-5:low
+  memory: opencode-go/claude-haiku-5-5:low
+  widget: opencode-go/claude-haiku-5-5:low
+  commit: opencode-go/claude-haiku-5-5:low
+  # Different lab from the Kimi driver; makes ~1.1 calls per driver call, so it stays on the cheapest Go model.
+  # Review quality is unmeasured.
+  advisor: opencode-go/hy4-flash:high
+  # Keyless search backend; the global web role points to google-antigravity, which is outside Go.
+  web: web/duckduckgo
+
+advisor:
+  enabled: true
+  # never pause the main agent waiting for review
+  syncBacklog: "off"
+
+# Off, as raced: a handoff to smol (HY4 Flash) after the first edit would drop the Kimi driver for the rest of the session.
+prewalk:
+  enabled: false
+
+# Go-only fallbacks. Every chat chain is overridden: the global chains point to Cursor Claude.
+# The default fallback is GLM-5.3 (different lab from Kimi, uses the allowance about 4x slower); no race run hit a fallback.
+# No Go model serves the search kind, so the web role and chain are limited to web/* search backends: the global
+# openai-codex, xai, xai-oauth and google-antigravity LLM entries are dropped, so web queries never reach them.
+# When the Go allowance is spent every Go model fails; turn on Extra Usage on the Go console page or switch preset.
+retry:
+  fallbackChains:
+    default: [opencode-go/glm-5.3:high]
+    plan: [opencode-go/glm-5.3:high]
+    slow: [opencode-go/glm-5.3:high]
+    code-review: [opencode-go/glm-5.3:high]
+    pr-fixes: [opencode-go/glm-5.3:high]
+    advisor: [opencode-go/deepseek-v4.1-flash:high]
+    smol: [opencode-go/deepseek-v4.1-flash:low]
+    fast: [opencode-go/hy4-flash:low]
+    memory: [opencode-go/hy4-flash:low]
+    widget: [opencode-go/hy4-flash:low]
+    commit: [opencode-go/hy4-flash:low]
+    web:
+      - web/perplexity
+      - web/zai
+      - web/exa
+      - web/tinyfish
+      - web/jina
+      - web/kagi
+      - web/tavily
+      - web/firecrawl
+      - web/brave
+      - web/kimi
+      - web/parallel
+      - web/synthetic
+      - web/searxng
+      - web/startpage
+      - web/duckduckgo
+      - web/ecosia
+      - web/google
+      - web/mojeek
+      - web/public
+      - web/ollama
