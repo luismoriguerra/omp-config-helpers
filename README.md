@@ -28,7 +28,7 @@ Defined in [`manifest.txt`](manifest.txt):
 | Live path | Repo path |
 |---|---|
 | `~/.omp/agent/config.yml` | `omp/config.yml` |
-| `~/.omp/presets/` (`fast`, `smart`, `balanced`, `anthropic`, `openai`, `gemini`, `go`, `go-smart`, `omp-presets.sh`) | `omp/presets/` |
+| `~/.omp/presets/` (`fast`, `smart`, `balanced`, `anthropic`, `openai`, `gemini`, `go`, `go-fast`, `go-smart`, `omp-presets.sh`) | `omp/presets/` |
 | `~/.claude/skills/omp-config-audit/` | `skills/omp-config-audit/` |
 | `~/.claude/skills/omp-config-readme/` | `skills/omp-config-readme/` |
 | `~/.claude/skills/omp-model-refresh/` | `skills/omp-model-refresh/` |
