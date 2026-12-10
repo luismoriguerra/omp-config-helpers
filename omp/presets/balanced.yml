@@ -3,7 +3,9 @@
 # Utility work moved from Haiku 5.5 to muse-ember-1.1-1m:low on 2026-12-10. Evidence is the smol/prewalk path only
 # (controlled interleaved A/B, 3 runs each, 32 tests, Sonnet default with prewalk on): Ember 96/96 and Haiku 96/96
 # passes, wall mean 51.3 s vs 50.7 s (no speed claim either way), driver cost $0.0137 vs $0.0198 per run.
-# Cursor lists Ember 1.1 as free today; paid pricing unverified. Neither Ember nor Haiku is ZDR (both 30-day retention).
+# Cursor lists Ember 1.1 as free today; paid pricing unverified. Ember's retention on Cursor is unverified.
+# Haiku retention is provider-specific: GitHub Copilot lists Haiku 5.5 under its ZDR terms, with feature
+# exceptions, while OpenCode Go's Haiku keeps requests for 30 days.
 modelRoles:
   default: github-copilot/claude-sonnet-5.5-1m:medium
   slow: github-copilot/claude-opus-5.5-1m:high
