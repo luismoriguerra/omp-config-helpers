@@ -1,13 +1,13 @@
 # OpenAI / GPT-only coding preset: balanced between fast and smart.
 # GPT models only, served through the allowed providers (GitHub Copilot primary, Cursor fallback).
 # Copilot GPT-6.x tiers by list price (in/out per 1M, 2026-11-25): gpt-6-luna 0.1/0.5 < gpt-6.1-terra 1/5 < gpt-6.2-sol 2/10 < gpt-6.2-astra 8/40.
-# Cursor has no GPT-6, so fallbacks use the GPT-5.6 generation.
+# Cursor now lists GPT-6.x selectors, but its catalog prices them 0/0 (unpriced) and live access was not verified; fallbacks keep the GPT-5.6 generation.
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
 modelRoles:
   # 2026-11-25 race of DEFAULT MODELS ONLY (--model over the global config; 2 runs each; spec-only task, 62 hidden tests):
   #   gpt-6.2-sol :medium 62/62 twice, 80.7s mean | gpt-6.1-sol :medium 62/62 twice, 90.8s. Tests did not separate them; same list price.
   default: github-copilot/gpt-6.2-sol:medium
-  # gpt-6.2-astra: 400K context (gpt-6-astra had 1.05M), same as default; omp bench 2026-11-25 :high 8.6s TTFT vs 10.7s for gpt-6-astra
+  # gpt-6.2-astra: 1.05M context (Copilot raised it from 400K in its 2026-12-04 catalog; gpt-6-astra was already 1.05M), same as default; omp bench 2026-11-25 :high 8.6s TTFT vs 10.7s for gpt-6-astra
   plan: github-copilot/gpt-6.2-astra:high
   slow: github-copilot/gpt-6.2-astra:high
   code-review: github-copilot/gpt-6.2-astra:high
