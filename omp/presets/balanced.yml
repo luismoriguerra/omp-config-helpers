@@ -1,13 +1,20 @@
 # Well balanced general purpose: Sonnet drives, Opus plans and handles hard reasoning,
-# Haiku does utility work, a GPT advisor reviews from a different model family without blocking.
+# Ember 1.1 on Cursor does utility work, a GPT advisor reviews from a different model family without blocking.
+# Utility work moved from Haiku 5.5 to muse-ember-1.1-1m:low on 2026-12-10. Evidence is the smol/prewalk path only
+# (controlled interleaved A/B, 3 runs each, 32 tests, Sonnet default with prewalk on): Ember 96/96 and Haiku 96/96
+# passes, wall mean 51.3 s vs 50.7 s (no speed claim either way), driver cost $0.0137 vs $0.0198 per run.
+# Cursor lists Ember 1.1 as free today; paid pricing unverified. Neither Ember nor Haiku is ZDR (both 30-day retention).
 modelRoles:
   default: github-copilot/claude-sonnet-5.5-1m:medium
   slow: github-copilot/claude-opus-5.5-1m:high
   plan: github-copilot/claude-opus-5.5-1m:high
-  smol: github-copilot/claude-haiku-5.5:low
-  fast: github-copilot/claude-haiku-5.5:low
+  smol: cursor/muse-ember-1.1-1m:low
+  fast: cursor/muse-ember-1.1-1m:low
   code-review: github-copilot/claude-opus-5.5-1m:high
   pr-fixes: "@default"
+  memory: cursor/muse-ember-1.1-1m:low
+  widget: cursor/muse-ember-1.1-1m:low
+  commit: cursor/muse-ember-1.1-1m:low
   advisor: github-copilot/gpt-6.2-sol:medium
 
 defaultThinkingLevel: medium
@@ -17,13 +24,15 @@ advisor:
   # never pause the main agent waiting for review
   syncBacklog: "off"
 
-# hand off from Sonnet to smol (Haiku :low) after the todo list exists and the first edit lands;
-# the rest of the session runs on Haiku. Use `omp-balanced --no-prewalk` to keep Sonnet throughout.
+# hand off from Sonnet to smol (Ember 1.1 :low) after the todo list exists and the first edit lands;
+# the rest of the session runs on Ember. Use `omp-balanced --no-prewalk` to keep Sonnet throughout.
 prewalk:
   enabled: true
 
 # Same-class fallbacks; advisor stays GPT so review remains independent of the Claude main model.
 # Maps deep-merge: only these chains replace the global ones.
+# The utility roles fall back to Sonnet 5.5 :low: it steps up a class on failure, but keeps the 1M context
+# (the 1M variant lists at the same rates as non-1M).
 # advisor fallback list price per 1M (in/out): Cursor gpt-5.6-sol-1m 4/20 (catalog 2026-11-04) vs Copilot gpt-6.2-sol 2/10 (2x).
 retry:
   fallbackChains:
@@ -31,3 +40,8 @@ retry:
     advisor: [cursor/gpt-5.6-sol-1m:medium]
     code-review: [cursor/claude-opus-5-5-1m:high]
     pr-fixes: [cursor/claude-sonnet-5-5-1m:medium]
+    smol: [github-copilot/claude-sonnet-5.5-1m:low]
+    fast: [github-copilot/claude-sonnet-5.5-1m:low]
+    memory: [github-copilot/claude-sonnet-5.5-1m:low]
+    widget: [github-copilot/claude-sonnet-5.5-1m:low]
+    commit: [github-copilot/claude-sonnet-5.5-1m:low]
