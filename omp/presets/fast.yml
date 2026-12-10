@@ -1,18 +1,27 @@
-# Fast with near-smart quality (GitHub Copilot + Cursor only): smart's Opus 5.5 served by Cursor's fast tier.
+# Fast with near-smart quality (GitHub Copilot + Cursor only): smart's Opus 5.5 served by Cursor's 1M fast tier.
 # Goal: quality close to smart, with a default model faster than balanced's; cost is not a constraint.
 # Picks come from a real-task race of DEFAULT MODELS ONLY on 2026-11-18 (`--model` over the global config, not full presets;
 # 2 runs each; spec-only task graded by 15 hidden tests; all configs passed 15/15). Balanced's prewalk-to-Haiku was not exercised.
-#   opus-5-5-fast :medium 28.1s mean | balanced's default (sonnet-5.5-1m :medium) 33.6s | smart's default (opus-5.5-1m :xhigh) 67.4s | composer-2.5 :low 35.9s.
+#   [2026-11-18, dated history] opus-5-5-fast :medium 28.1s mean | balanced's default (sonnet-5.5-1m :medium) 33.6s | smart's default (opus-5.5-1m :xhigh) 67.4s | composer-2.5 :low 35.9s.
 #   gpt-6.2-astra was slower than balanced's default in the agent loop (easy task 29.9s :medium vs 20.2s), so it is not used here.
+# 2026-12-10: default/plan/slow moved to the 1M fast selector, smol/fast to the 1M Sonnet selector.
+#   Short single-turn bench, 3 runs each, 256-token request cap: opus-5-5-fast :medium 13.43s mean / 170 tok/s,
+#   opus-5-5-1m-fast :medium 11.53s / 195 tok/s; Copilot sonnet-5.5-1m 11.10s / 172 tok/s vs sonnet-5.5 11.46s / 168 tok/s (near-identical).
+#   NOT a pricing win: actual output was 2,123-2,339 tokens despite the cap; one $0.315 incumbent run drove its mean (other runs
+#   $0.115/$0.121) and median cost was ~$0.121 vs ~$0.119.
+#   Real-task race on the same spec-only task and 62 hidden tests as the 2026-11-25 races, default models only over the global config,
+#   3 interleaved runs each: incumbent opus-5-5-fast :medium 62/62 x3 at 51.7s mean (48.8/44.9/61.4); candidate
+#   opus-5-5-1m-fast :medium 62/62 x3 at 53.8s mean (51.6/49.4/60.4) - no material slowdown, runs overlap.
+#   References: Copilot sonnet-5.5-1m :medium 62/62 x3 at 45.4s; Copilot opus-5.5-1m :xhigh 62/62 x3 at 231.2s.
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles deep-merges, other keys replace.
 modelRoles:
-  # same model as smart's default at lower effort; fast-tier quality vs standard Opus not independently verified
-  default: cursor/claude-opus-5-5-fast:medium
-  plan: cursor/claude-opus-5-5-fast:high
-  slow: cursor/claude-opus-5-5-fast:high
-  # utility roles step up from Haiku, as in smart; omp bench 2026-11-18: 765ms TTFT / 169 tok/s
-  smol: github-copilot/claude-sonnet-5.5:low
-  fast: github-copilot/claude-sonnet-5.5:low
+  # same model as smart's default at lower effort, now on the 1M selector; fast-tier quality vs standard Opus not independently verified
+  default: cursor/claude-opus-5-5-1m-fast:medium
+  plan: cursor/claude-opus-5-5-1m-fast:high
+  slow: cursor/claude-opus-5-5-1m-fast:high
+  # utility roles step up from Haiku, as in smart, now on the 1M selector (2026-11-18 omp bench on the non-1M model: 765ms TTFT / 169 tok/s)
+  smol: github-copilot/claude-sonnet-5.5-1m:low
+  fast: github-copilot/claude-sonnet-5.5-1m:low
   code-review: "@default"
   pr-fixes: "@default"
   # different model family from the main agent, so the review is a real second opinion
@@ -29,11 +38,12 @@ advisor:
 prewalk:
   enabled: false
 
-# Same-model fallbacks on Copilot, so a Cursor outage keeps Opus quality (Copilot Opus speed in this preset not measured).
+# Same-model fallbacks on Copilot, so a Cursor outage keeps Opus quality on the same 1M context
+# (Copilot Opus speed in this preset not measured).
 # Maps deep-merge: only these chains replace the global ones.
 retry:
   fallbackChains:
-    default: [github-copilot/claude-opus-5.5:medium]
-    plan: [github-copilot/claude-opus-5.5:high]
-    slow: [github-copilot/claude-opus-5.5:high]
+    default: [github-copilot/claude-opus-5.5-1m:medium]
+    plan: [github-copilot/claude-opus-5.5-1m:high]
+    slow: [github-copilot/claude-opus-5.5-1m:high]
     advisor: [cursor/gpt-5.6-sol-1m:medium]
