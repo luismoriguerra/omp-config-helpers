@@ -1,9 +1,8 @@
 # High intelligence code: Opus 5.5 :high as main model; Fable 5.2 for slow and planning work.
-# Opus moved from :xhigh to :high on 2026-12-15: in a full-preset race (advisor on, RPC mode, 2 tasks x 2 runs,
-# hidden tests 62 and 48), :high finished 8/8 paired runs faster (median -70 to -81 s) at equal scores and lower
-# cost, under both a GPT-6.2-astra and a GPT-6.3-astra-1m advisor. Those pairs ran with syncBacklog "off";
-# Opus :high with syncBacklog "1" was not raced. syncBacklog "1" and the 6.2-astra advisor stay: switching either
-# was not a repeatable win.
+# 2026-12-15 full-preset race (advisor on, RPC mode, 2 tasks x 2 runs, hidden tests 62 and 48, all runs 100%):
+# Opus :high with a non-blocking GPT-6.2-astra advisor (this file) beat the old Opus :xhigh + syncBacklog "1" in
+# 4/4 pairs (median -104 s, about -$0.26 per run at list rates). Opus :high alone beat :xhigh in 8/8 pairs;
+# syncBacklog "off" alone was faster in only 3/4. Opus :high with syncBacklog "1" was not raced.
 # Fable 5.2 blocks high-risk cyber requests and Opus 4.8 answers them (Anthropic documents; Copilot behavior unverified); keep security work on default.
 # Independent advisor, no downgrade handoff. Slower and costlier per turn.
 modelRoles:
@@ -16,10 +15,8 @@ modelRoles:
   pr-fixes: github-copilot/gpt-6.2-sol:max
   # different model family from the main agent, so the review is a real second opinion
   advisor: github-copilot/gpt-6.2-astra:high
-  # Ember 1.1 on Cursor instead of the global Haiku 5.5 (2026-12-15 A/B, omp's own role prompts, 3 runs each):
-  # memory 12/12 vs 12/12 expected facts, commit (`omp commit --dry-run`) 6/6 vs 6/6. widget stays on Haiku:
-  # Ember answered in prose instead of calling the output tool in 9/9 widget-spec runs.
-  memory: cursor/muse-ember-1.1-1m:low
+  # Ember 1.1 on Cursor instead of the global Haiku 5.5 for commit messages: 6/6 vs 6/6 in a 2026-12-15 A/B
+  # through `omp commit --dry-run`. memory and widget stay on Haiku.
   commit: cursor/muse-ember-1.1-1m:low
 
 # Applies only to roles without an effort suffix; default runs :high from its own suffix.
@@ -27,8 +24,8 @@ defaultThinkingLevel: xhigh
 
 advisor:
   enabled: true
-  # pause the main agent for up to 30 s when review falls 1 turn behind
-  syncBacklog: "1"
+  # never pause the main agent for review; a concern that lands after the answer restarts the run
+  syncBacklog: "off"
 
 prewalk:
   enabled: false
@@ -52,6 +49,5 @@ retry:
     fast: [cursor/claude-sonnet-5-5-1m:low]
     code-review: [cursor/gpt-5.6-sol-1m:max]
     pr-fixes: [cursor/gpt-5.6-sol-1m:max]
-    # Same as balanced: the Ember utility roles step up to Sonnet 5.5 1M :low on failure.
-    memory: [github-copilot/claude-sonnet-5.5-1m:low]
+    # Same as balanced: Ember steps up to Sonnet 5.5 1M :low on failure.
     commit: [github-copilot/claude-sonnet-5.5-1m:low]
