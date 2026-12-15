@@ -1,8 +1,13 @@
-# High intelligence code: Opus 5.5 as main model; Fable 5.2 for slow and planning work.
+# High intelligence code: Opus 5.5 :high as main model; Fable 5.2 for slow and planning work.
+# Opus moved from :xhigh to :high on 2026-12-15: in a full-preset race (advisor on, RPC mode, 2 tasks x 2 runs,
+# hidden tests 62 and 48), :high finished 8/8 paired runs faster (median -70 to -81 s) at equal scores and lower
+# cost, under both a GPT-6.2-astra and a GPT-6.3-astra-1m advisor. Those pairs ran with syncBacklog "off";
+# Opus :high with syncBacklog "1" was not raced. syncBacklog "1" and the 6.2-astra advisor stay: switching either
+# was not a repeatable win.
 # Fable 5.2 blocks high-risk cyber requests and Opus 4.8 answers them (Anthropic documents; Copilot behavior unverified); keep security work on default.
 # Independent advisor, no downgrade handoff. Slower and costlier per turn.
 modelRoles:
-  default: github-copilot/claude-opus-5.5-1m:xhigh
+  default: github-copilot/claude-opus-5.5-1m:high
   slow: github-copilot/claude-fable-5.2:xhigh
   plan: github-copilot/claude-fable-5.2:xhigh
   smol: github-copilot/claude-sonnet-5.5-1m:medium
@@ -11,7 +16,13 @@ modelRoles:
   pr-fixes: github-copilot/gpt-6.2-sol:max
   # different model family from the main agent, so the review is a real second opinion
   advisor: github-copilot/gpt-6.2-astra:high
+  # Ember 1.1 on Cursor instead of the global Haiku 5.5 (2026-12-15 A/B, omp's own role prompts, 3 runs each):
+  # memory 12/12 vs 12/12 expected facts, commit (`omp commit --dry-run`) 6/6 vs 6/6. widget stays on Haiku:
+  # Ember answered in prose instead of calling the output tool in 9/9 widget-spec runs.
+  memory: cursor/muse-ember-1.1-1m:low
+  commit: cursor/muse-ember-1.1-1m:low
 
+# Applies only to roles without an effort suffix; default runs :high from its own suffix.
 defaultThinkingLevel: xhigh
 
 advisor:
@@ -32,7 +43,7 @@ prewalk:
 # advisor: Cursor gpt-5.6-sol-1m 4/20 vs Copilot gpt-6.2-astra 8/40 (catalog 2026-11-18; fallback is half price); Cursor Sonnet price not listed.
 retry:
   fallbackChains:
-    default: [cursor/claude-opus-5-5-1m:xhigh, github-copilot/gpt-6.2-sol:high]
+    default: [cursor/claude-opus-5-5-1m:high, github-copilot/gpt-6.2-sol:high]
     slow: [cursor/claude-opus-5-5-1m:max, github-copilot/gpt-6.2-astra:high]
     plan: [cursor/claude-opus-5-5-1m:max, github-copilot/gpt-6.2-astra:high]
     # GPT family, so the fallback reviewer stays independent of the Opus main model
@@ -41,3 +52,6 @@ retry:
     fast: [cursor/claude-sonnet-5-5-1m:low]
     code-review: [cursor/gpt-5.6-sol-1m:max]
     pr-fixes: [cursor/gpt-5.6-sol-1m:max]
+    # Same as balanced: the Ember utility roles step up to Sonnet 5.5 1M :low on failure.
+    memory: [github-copilot/claude-sonnet-5.5-1m:low]
+    commit: [github-copilot/claude-sonnet-5.5-1m:low]
