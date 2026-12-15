@@ -7,7 +7,10 @@
 # So the high-volume roles (default, smol, advisor) sit on the big-cap models and the expensive Kimi only plans/reviews.
 # omp bench 2026-12-02 (opencode-go, :high, 2 runs): deepseek-v4.1-flash 1.1s TTFT / 71 tok/s, hy4-flash 1.4s / 77,
 # kimi-k3.1-pro 1.8s / 61, glm-5.3 4.2s / 27, glm-5.3-flash 0.9s / 35, claude-haiku-5-5 :low 0.5s / 272.
-# Quality is [INFERENCE]: no hidden-test race was run. DeepSeek needs Region = Global in Go privacy settings and costs 2x
+# Driver-only race 2026-12-14 (advisor off, off-peak, two hidden-test tasks x 2 runs, 250/250 checks for every driver): this
+# Flash :high default took 980.73 s in total at ~0.084% of the monthly allowance, Flash :max (go-fast) 1323.40 s / ~0.120%,
+# Kimi K3.1 Pro :high (go-smart) 434.23 s / ~1.02%. Quality beyond those ceiling scores is [INFERENCE]; not a full-preset race.
+# DeepSeek needs Region = Global in Go privacy settings and costs 2x
 # on weekdays 01:00-04:00 and 06:00-10:00 UTC; its zero-retention agreement runs through 2026-12-31.
 # Claude Haiku 5.5 on Go keeps requests 30 days (Anthropic policy); every other model chosen here is 0-day retention.
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
@@ -27,6 +30,8 @@ disabledProviders:
   - nace
 modelRoles:
   # DeepSeek V4.1 Flash: docs describe improved reasoning, coding, agentic tasks and image input; 1M context, 0.15/0.6.
+  # Stable alias: the Go catalog maps it to deepseek/deepseek-v4.1-flash-1214 as of 2026-12-14 (earlier revision 1017); no
+  # dated suffix is pinned, so the selector follows the alias.
   default: opencode-go/deepseek-v4.1-flash:high
   # Low-volume, high-stakes roles: Kimi K3.1 Pro (2/10, 1M context and output).
   slow: opencode-go/kimi-k3.1-pro:high

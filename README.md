@@ -86,6 +86,42 @@ Log in to your providers in omp again: credentials live in omp's databases and a
 
 Machine-specific roles (for example `tiny: local/falcon-h1-90m`, which needs the local model) may need editing after a restore.
 
+### Optional: interactive `omp` default
+
+By default, plain `omp` runs the global config, and only the named functions (`omp-go`, `ompp go`, …) add a preset. To make plain `omp` launch one preset in **interactive zsh only**, append this block to `~/.zshrc` after the `source` line above. It is a personal, per-machine choice: it is not in `omp-presets.sh`, so `omp-restore` never installs it and other machines keep the global default. This machine uses `go` (`omp-go`, DeepSeek V4.1 Flash `:high`); put another preset name on the `local cfg=` line to change it.
+
+```zsh
+# Interactive `omp` launches one preset overlay. Named presets call `command omp` (no double overlay).
+# Orca's shell integration redefines `omp` at the first prompt (after this file runs), so a one-shot
+# preexec hook re-applies ours before the first command. Inside Orca, `omp` and `omp launch` go
+# through Orca's __orca_omp (status extension) with the subcommand kept first, as Orca dispatches
+# on $1; subcommands Orca runs without the extension (config, commit, acp, …) get the overlay only.
+_omp_daily() {
+  local cfg="$HOME/.omp/presets/go.yml"
+  if (( ! $+functions[__orca_omp] )); then
+    command omp --config "$cfg" "$@"
+  elif [[ ${1:-} == launch ]]; then
+    __orca_omp launch --config "$cfg" "${@:2}"
+  elif __orca_omp_should_skip_extension "${1:-}"; then
+    command omp --config "$cfg" "$@"
+  else
+    __orca_omp --config "$cfg" "$@"
+  fi
+}
+omp() { _omp_daily "$@"; }
+_omp_daily_reclaim() {
+  omp() { _omp_daily "$@"; }
+  add-zsh-hook -d preexec _omp_daily_reclaim
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook preexec _omp_daily_reclaim
+```
+
+- **Bypass:** `command omp …` runs the global config; `omp-fast`, `omp-go-fast`, `ompp <name>` and the other named presets call `command omp` directly, so their overlay replaces the default instead of stacking on it.
+- **Flags pass through:** `omp --model <selector>`, `--thinking <level>`, `-p` and the rest still apply on top of the preset.
+- **Not affected:** scripts, `zsh -c`, cron and other users never read `~/.zshrc` interactively, so they keep the global config.
+- **Check or remove:** open a new terminal; `bash ~/.claude/skills/omp-config-readme/scripts/overview.sh` prints the wired preset under "wiring". Delete the block to go back to the global default.
+
 ## Usage
 
 ### Save local changes (the normal direction)
