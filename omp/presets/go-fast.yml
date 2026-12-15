@@ -5,6 +5,10 @@
 # 6/6 runs; Flash :high completed 5/6, with one 600 s timeout. Completed runs tied on quality. Wall-clock was mixed, so
 # this is not a proven real-task speed win. On the completed 256-token bench, :max measured 0.91 s TTFT / 100.4 tok/s
 # against 1.24 s / 88.2 tok/s for :high.
+# Driver-only race 2026-12-14 (advisor off, off-peak, same Flash 1214 alias, two hidden-test tasks x 2 runs, 250/250 checks
+# each): :max took 1323.40 s in total vs 980.73 s for :high and lost 3 of 4 coding comparisons, at ~0.120% vs ~0.084% of the
+# monthly allowance. It won only the short 256-token bench median (3.229 s vs 3.435 s). So omp-go (:high) is the everyday
+# Go default; this preset stays an explicit :max option, not a speed pick.
 # Go has one shared allowance; DeepSeek's monthly cap is $100. Those figures are not AA dollars or measured Go burn.
 # Go-only preset for the $10/month Go plan. Go gives one dollar allowance shared by all models: 5-hour limit = 20%,
 # weekly = 50% of the month. Each model has its own monthly cap (go.monthly_usage); requests/month = cap / cost per

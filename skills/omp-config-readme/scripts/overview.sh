@@ -35,6 +35,10 @@ done
 
 echo; echo "## wiring"
 if grep -qs 'omp-presets.sh' "$HOME/.zshrc"; then echo "  ~/.zshrc sources omp-presets.sh: yes"; else echo "  ~/.zshrc sources omp-presets.sh: NO"; fi
+# optional interactive default: the _omp_daily wrapper from the repo README names one preset on its `local cfg=` line
+# shellcheck disable=SC2016  # $HOME is matched literally
+daily=$(sed -n '/^_omp_daily()/,/^}/s|^ *local cfg="\$HOME/\.omp/presets/\([^"/]*\)\.yml".*|\1|p' "$HOME/.zshrc" 2>/dev/null | head -1 || true)
+if [[ -n "$daily" ]]; then echo "  interactive zsh \`omp\`: preset $daily (bypass: command omp)"; else echo "  interactive zsh \`omp\`: global config (no _omp_daily wrapper)"; fi
 for s in omp-config-audit omp-model-refresh omp-config-readme; do
   [[ -f "$HOME/.claude/skills/$s/SKILL.md" ]] && echo "  skill $s: installed" || echo "  skill $s: MISSING"
 done
