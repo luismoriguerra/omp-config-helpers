@@ -239,4 +239,5 @@ rsync-exclude.txt    never copied in either direction
 .gitleaksignore      reviewed false positives, by fingerprint
 omp/                 snapshot of ~/.omp config and presets
 skills/              snapshot of custom omp skills
+tests/               offline checks of the preset helper: python3 tests/test_omp_presets.py
 ```

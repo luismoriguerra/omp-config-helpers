@@ -1,4 +1,5 @@
-# Fast with near-smart quality (GitHub Copilot + Cursor only): smart's Opus 5.5 served by Cursor's 1M fast tier.
+# Fast with near-smart quality (GitHub Copilot + Cursor only): GPT-6.3 Astra on Cursor's 1M fast tier drives, with a
+# non-blocking Copilot Opus 5.5 1M advisor (config D, 2026-12-15); plan/slow stay on Cursor's Opus 5.5 1M fast tier.
 # Goal: quality close to smart, with a default model faster than balanced's; cost is not a constraint.
 # Picks come from a real-task race of DEFAULT MODELS ONLY on 2026-11-18 (`--model` over the global config, not full presets;
 # 2 runs each; spec-only task graded by 15 hidden tests; all configs passed 15/15). Balanced's prewalk-to-Haiku was not exercised.
@@ -13,10 +14,19 @@
 #   3 interleaved runs each: incumbent opus-5-5-fast :medium 62/62 x3 at 51.7s mean (48.8/44.9/61.4); candidate
 #   opus-5-5-1m-fast :medium 62/62 x3 at 53.8s mean (51.6/49.4/60.4) - no material slowdown, runs overlap.
 #   References: Copilot sonnet-5.5-1m :medium 62/62 x3 at 45.4s; Copilot opus-5.5-1m :xhigh 62/62 x3 at 231.2s.
+# 2026-12-15: default and advisor changed jointly to config D (driver gpt-6.3-astra-1m-fast :medium, advisor Copilot
+#   opus-5.5-1m :medium; was opus-5-5-1m-fast :medium with a gpt-6.2-sol :medium advisor). Full-preset race, advisor on,
+#   prewalk off, RPC mode: 4 runs per config over 2 synthetic tasks (32 runs across 8 configs). D vs the previous fast:
+#   median final 32.8s vs 50.5s, faster in 3/4 matched pairs; median first answer 32.2s vs 26.0s (Cursor reported
+#   29-34s TTFT on each D run's first request); estimated median $0.825 vs $0.663 per run at list rates. Hidden tests
+#   passed in every run (saturated); post-hoc exploratory edge probes 18/18 vs 16/18. No general quality claim.
+#   The fallback chains below were chosen by static review; none was benchmarked or seen failing over.
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles deep-merges, other keys replace.
 modelRoles:
-  # same model as smart's default at lower effort, now on the 1M selector; fast-tier quality vs standard Opus not independently verified
-  default: cursor/claude-opus-5-5-1m-fast:medium
+  # GPT-6.3 Astra on Cursor's 1M fast tier (config D); in the race Cursor reported 29-34s TTFT on each run's first request
+  default: cursor/gpt-6.3-astra-1m-fast:medium
+  # Opus fast tier, as before. Same family as the Opus advisor, so in plan mode and slow work the review is
+  # Claude reviewing Claude, not a cross-family second opinion.
   plan: cursor/claude-opus-5-5-1m-fast:high
   slow: cursor/claude-opus-5-5-1m-fast:high
   # utility roles step up from Haiku, as in smart, now on the 1M selector (2026-11-18 omp bench on the non-1M model: 765ms TTFT / 169 tok/s)
@@ -24,8 +34,14 @@ modelRoles:
   fast: github-copilot/claude-sonnet-5.5-1m:low
   code-review: "@default"
   pr-fixes: "@default"
-  # different model family from the main agent, so the review is a real second opinion
-  advisor: github-copilot/gpt-6.2-sol:medium
+  # Claude, a different family from the GPT default, so review of default's work is a second opinion.
+  advisor: github-copilot/claude-opus-5.5-1m:medium
+  # Ember 1.1 for commit messages, as in smart and balanced (2026-12-15 `omp commit --dry-run` A/B: Ember 6/6,
+  # Haiku 6/6, median 8.3s vs 6.1s through Cursor). memory and widget stay on the global Haiku.
+  # omp 19.7.0 drops --config in front of a subcommand, so `omp --config <this file> commit` resolves the global
+  # Haiku. `omp-fast commit` and `ompp fast commit` (omp-presets.sh) pass this file through PI_CONFIG_FILES instead,
+  # which resolves Ember; reload omp-presets.sh or open a new shell to pick that up.
+  commit: cursor/muse-ember-1.1-1m:low
 
 defaultThinkingLevel: medium
 
@@ -38,12 +54,23 @@ advisor:
 prewalk:
   enabled: false
 
-# Same-model fallbacks on Copilot, so a Cursor outage keeps Opus quality on the same 1M context
-# (Copilot Opus speed in this preset not measured).
-# Maps deep-merge: only these chains replace the global ones.
+# One-element chains on the other provider. Driver and advisor keep different families in every fallback case:
+# default GPT (Cursor) or GPT-6.2-sol (Copilot) against advisor Opus (Copilot) or Opus (Cursor).
+# Without these, default would inherit Copilot Opus (the advisor's own model) and the advisor a GPT chain.
+# plan/slow are the exception: Opus driver and Opus advisor are one family, and their fallback
+# github-copilot/claude-opus-5.5-1m is the advisor's model at :high instead of :medium.
+# Static choices: no chain here was benchmarked or seen failing over. Maps deep-merge: only these chains replace the global ones.
 retry:
   fallbackChains:
-    default: [github-copilot/claude-opus-5.5-1m:medium]
+    default: [github-copilot/gpt-6.2-sol:medium]
     plan: [github-copilot/claude-opus-5.5-1m:high]
     slow: [github-copilot/claude-opus-5.5-1m:high]
-    advisor: [cursor/gpt-5.6-sol-1m:medium]
+    advisor: [cursor/claude-opus-5-5-1m:medium]
+    # code-review/pr-fixes follow @default; the same GPT fallback keeps them off the Opus advisor's model
+    code-review: [github-copilot/gpt-6.2-sol:medium]
+    pr-fixes: [github-copilot/gpt-6.2-sol:medium]
+    # same class and 1M context on Cursor (was the global Cursor Haiku chain)
+    smol: [cursor/claude-sonnet-5-5-1m:low]
+    fast: [cursor/claude-sonnet-5-5-1m:low]
+    # same as smart and balanced: Ember steps up to Sonnet 5.5 1M :low on failure
+    commit: [github-copilot/claude-sonnet-5.5-1m:low]
