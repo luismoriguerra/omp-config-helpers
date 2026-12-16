@@ -3,7 +3,15 @@
 # so login, sessions and everything not listed in the overlay are shared with plain `omp`.
 _omp_preset() {
   local name="$1"; shift
-  command omp --config "$HOME/.omp/presets/$name.yml" "$@"
+  local cfg="$HOME/.omp/presets/$name.yml"
+  # omp drops launch flags such as --config in front of a non-launch subcommand (19.7.0: `omp --config fast.yml commit`
+  # resolves the global commit role), so fast's `commit` gets its overlay through PI_CONFIG_FILES instead, for this
+  # one process, appended after any layers the caller already set (the order --config would have had).
+  if [ "$name" = fast ] && [ "${1-}" = commit ]; then
+    PI_CONFIG_FILES="${PI_CONFIG_FILES:+$PI_CONFIG_FILES:}$cfg" command omp "$@"
+  else
+    command omp --config "$cfg" "$@"
+  fi
 }
 omp-fast()     { _omp_preset fast "$@"; }
 omp-smart()    { _omp_preset smart "$@"; }

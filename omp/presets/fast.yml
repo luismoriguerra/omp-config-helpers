@@ -38,8 +38,9 @@ modelRoles:
   advisor: github-copilot/claude-opus-5.5-1m:medium
   # Ember 1.1 for commit messages, as in smart and balanced (2026-12-15 `omp commit --dry-run` A/B: Ember 6/6,
   # Haiku 6/6, median 8.3s vs 6.1s through Cursor). memory and widget stay on the global Haiku.
-  # omp 19.7.0: `omp-fast commit` (`omp --config <this file> commit`) ignores the overlay and resolves the global
-  # Haiku; `PI_CONFIG_FILES=~/.omp/presets/fast.yml omp commit` resolves Ember (both checked with --dry-run).
+  # omp 19.7.0 drops --config in front of a subcommand, so `omp --config <this file> commit` resolves the global
+  # Haiku. `omp-fast commit` and `ompp fast commit` (omp-presets.sh) pass this file through PI_CONFIG_FILES instead,
+  # which resolves Ember; reload omp-presets.sh or open a new shell to pick that up.
   commit: cursor/muse-ember-1.1-1m:low
 
 defaultThinkingLevel: medium
