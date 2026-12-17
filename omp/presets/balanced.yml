@@ -6,18 +6,21 @@
 # Cursor lists Ember 1.1 as free today; paid pricing unverified. Ember's retention on Cursor is unverified.
 # Haiku retention is provider-specific: GitHub Copilot lists Haiku 5.5 under its ZDR terms, with feature
 # exceptions, while OpenCode Go's Haiku keeps requests for 30 days.
+# Cursor first since 2026-12-17 (to conserve Copilot credits): Sonnet, Opus and the GPT advisor moved from Copilot to
+# the ordinary Cursor tier of the same model, with the Copilot model as fallback. Cursor caps output at 64K where
+# Copilot allows 128K, and its gpt-6.2-sol-1m is 1M context (Copilot 1.05M). Not raced or benchmarked on Cursor.
 modelRoles:
-  default: github-copilot/claude-sonnet-5.5-1m:medium
-  slow: github-copilot/claude-opus-5.5-1m:high
-  plan: github-copilot/claude-opus-5.5-1m:high
+  default: cursor/claude-sonnet-5-5-1m:medium
+  slow: cursor/claude-opus-5-5-1m:high
+  plan: cursor/claude-opus-5-5-1m:high
   smol: cursor/muse-ember-1.1-1m:low
   fast: cursor/muse-ember-1.1-1m:low
-  code-review: github-copilot/claude-opus-5.5-1m:high
+  code-review: cursor/claude-opus-5-5-1m:high
   pr-fixes: "@default"
   memory: cursor/muse-ember-1.1-1m:low
   widget: cursor/muse-ember-1.1-1m:low
   commit: cursor/muse-ember-1.1-1m:low
-  advisor: github-copilot/gpt-6.2-sol:medium
+  advisor: cursor/gpt-6.2-sol-1m:medium
 
 defaultThinkingLevel: medium
 
@@ -35,13 +38,17 @@ prewalk:
 # Maps deep-merge: only these chains replace the global ones.
 # The utility roles fall back to Sonnet 5.5 :low: it steps up a class on failure, but keeps the 1M context
 # (the 1M variant lists at the same rates as non-1M).
-# advisor fallback list price per 1M (in/out): Cursor gpt-5.6-sol-1m 4/20 (catalog 2026-11-04) vs Copilot gpt-6.2-sol 2/10 (2x).
+# The Cursor roles fall back to the same model on Copilot at the same effort. Until 2026-12-17 the advisor fell back to
+# Cursor gpt-5.6-sol-1m (4/20); Copilot gpt-6.2-sol lists at 2/10, Cursor's gpt-6.2-sol-1m at 0/0 (unpriced, catalog 2026-12-17).
+# plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :max).
 retry:
   fallbackChains:
-    default: [cursor/claude-sonnet-5-5-1m:medium]
-    advisor: [cursor/gpt-5.6-sol-1m:medium]
-    code-review: [cursor/claude-opus-5-5-1m:high]
-    pr-fixes: [cursor/claude-sonnet-5-5-1m:medium]
+    default: [github-copilot/claude-sonnet-5.5-1m:medium]
+    plan: [github-copilot/claude-opus-5.5-1m:high]
+    slow: [github-copilot/claude-opus-5.5-1m:high]
+    advisor: [github-copilot/gpt-6.2-sol:medium]
+    code-review: [github-copilot/claude-opus-5.5-1m:high]
+    pr-fixes: [github-copilot/claude-sonnet-5.5-1m:medium]
     smol: [github-copilot/claude-sonnet-5.5-1m:low]
     fast: [github-copilot/claude-sonnet-5.5-1m:low]
     memory: [github-copilot/claude-sonnet-5.5-1m:low]

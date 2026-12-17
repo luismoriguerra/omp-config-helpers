@@ -1,16 +1,16 @@
 modelRoles:
-  default: github-copilot/claude-opus-5.5-1m:medium
-  slow: github-copilot/claude-opus-5.5-1m:high
-  plan: github-copilot/claude-opus-5.5-1m:max
-  smol: github-copilot/claude-haiku-5.5:low
+  default: cursor/claude-opus-5-5-1m:medium
+  slow: cursor/claude-opus-5-5-1m:high
+  plan: cursor/claude-opus-5-5-1m:max
+  smol: cursor/claude-haiku-5-5-1m:low
   tiny: local/falcon-h1-90m
-  memory: github-copilot/claude-haiku-5.5:low
-  widget: github-copilot/claude-haiku-5.5:low
-  commit: github-copilot/claude-haiku-5.5:low
-  fast: github-copilot/claude-haiku-5.5:medium
-  advisor: github-copilot/gpt-6.2-sol:high
-  code-review: github-copilot/gpt-6.2-astra:max
-  pr-fixes: github-copilot/gpt-6.2-astra:max
+  memory: cursor/claude-haiku-5-5-1m:low
+  widget: cursor/claude-haiku-5-5-1m:low
+  commit: cursor/claude-haiku-5-5-1m:low
+  fast: cursor/claude-haiku-5-5-1m:medium
+  advisor: cursor/gpt-6.2-sol-1m:high
+  code-review: cursor/gpt-6.2-astra-1m:max
+  pr-fixes: cursor/gpt-6.2-astra-1m:max
   web: google-antigravity/gemini-3.5-flash-lite
 symbolPreset: unicode
 composer:
@@ -24,25 +24,27 @@ retry:
   usageAwareFallback: true
   fallbackChains:
     default:
-      - cursor/claude-sonnet-5-5-1m:high
+      - github-copilot/claude-opus-5.5-1m:medium
     slow:
-      - cursor/claude-opus-5-5-1m:high
+      - github-copilot/claude-opus-5.5-1m:high
     plan:
-      - cursor/claude-opus-5-5-1m:high
+      - github-copilot/claude-opus-5.5-1m:max
     advisor:
-      - cursor/claude-opus-5-5-1m:medium
+      - github-copilot/gpt-6.2-sol:high
     smol:
-      - cursor/claude-haiku-5-5:low
+      - github-copilot/claude-haiku-5.5:low
     fast:
-      - cursor/claude-haiku-5-5:low
+      - github-copilot/claude-haiku-5.5:medium
     commit:
-      - cursor/claude-haiku-5-5:low
+      - github-copilot/claude-haiku-5.5:low
     memory:
-      - cursor/claude-haiku-5-5:low
+      - github-copilot/claude-haiku-5.5:low
     widget:
-      - cursor/claude-haiku-5-5:low
-    code-review: []
-    pr-fixes: []
+      - github-copilot/claude-haiku-5.5:low
+    code-review:
+      - github-copilot/gpt-6.2-sol:max
+    pr-fixes:
+      - github-copilot/gpt-6.2-sol:max
     tiny: []
     web:
       - web/perplexity

@@ -1,36 +1,37 @@
 # Gemini-only coding preset: smart and balanced. Hydrogen drives, Carbon plans and reviews, Neon advises.
-# Gemini models only, served through the allowed providers (GitHub Copilot primary, Cursor fallback).
+# Gemini models only, served through the allowed providers (Cursor primary since 2026-12-17 to conserve Copilot
+# credits, GitHub Copilot fallback; both cap Gemini output at 64-65.5K).
 # Copilot list prices (in/out per 1M, 2026-12-02): gemini-4-hydrogen 1.5/7.5, gemini-4-neon 3/15,
 # gemini-4-carbon 4/20 (Google's introductory 2/10 ended 2026-11-30, so Carbon now costs more than Neon).
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
 modelRoles:
   # Hydrogen is Google's everyday agentic model: Artificial Analysis index 51 at high vs 50 for Argon (Google, 2026-11-12).
   # omp bench 2026-11-13 (Copilot): hydrogen :high 1.7s TTFT / 110 tok/s, :medium 1.5s / 121 tok/s, vs 3.8-flash :medium 1.8s / 91 tok/s.
-  default: github-copilot/gemini-4-hydrogen:high
+  default: cursor/gemini-4-hydrogen-1m:high
   # Carbon is Google's strongest model for long-horizon coding and debugging (Google, 2026-11-10).
   # omp bench 2026-11-13: carbon :high 3.3s / 44 tok/s vs argon-1m :high 3.5s / 35 tok/s, same cost per run.
-  plan: github-copilot/gemini-4-carbon:high
-  slow: github-copilot/gemini-4-carbon:high
-  code-review: github-copilot/gemini-4-carbon:high
+  plan: cursor/gemini-4-carbon:high
+  slow: cursor/gemini-4-carbon:high
+  code-review: cursor/gemini-4-carbon:high
   pr-fixes: "@default"
   # a third model (Neon) next to the Hydrogen driver and Carbon planner; same family, so less independent than a GPT/Claude reviewer.
   # Replaces Argon, which leaves Copilot 2026-12-14. omp bench 2026-11-24: neon :medium 2.4s TTFT / 110 tok/s vs argon-1m 3.0s / 37 tok/s.
-  advisor: github-copilot/gemini-4-neon-1m:medium
+  advisor: cursor/gemini-4-neon-1m:medium
   # Hydrogen reads images; replaces 3.8 Flash (see the utility roles below)
-  vision: github-copilot/gemini-4-hydrogen:low
+  vision: cursor/gemini-4-hydrogen-1m:low
   # subagents: Google positions Hydrogen as the worker next to a Carbon coordinator; :medium was the fastest measured
-  task: github-copilot/gemini-4-hydrogen:medium
+  task: cursor/gemini-4-hydrogen-1m:medium
   # Carbon: stronger front-end and visual design than Argon (Google, 2026-11-10)
-  designer: github-copilot/gemini-4-carbon:medium
+  designer: cursor/gemini-4-carbon:medium
   # global pins these to Claude Haiku; Gemini-only here
-  smol: github-copilot/gemini-4-hydrogen:low
-  fast: github-copilot/gemini-4-hydrogen:low
+  smol: cursor/gemini-4-hydrogen-1m:low
+  fast: cursor/gemini-4-hydrogen-1m:low
   # utility work: 3.8 Flash leaves Copilot 2026-12-14 and Copilot suggests Hydrogen.
   # omp bench 2026-11-24: hydrogen :low 1.7s TTFT / 153 tok/s vs 3.8-flash-1m :low 2.2s / 80 tok/s, at 2x the list price.
-  tiny: github-copilot/gemini-4-hydrogen:low
-  memory: github-copilot/gemini-4-hydrogen:low
-  widget: github-copilot/gemini-4-hydrogen:low
-  commit: github-copilot/gemini-4-hydrogen:low
+  tiny: cursor/gemini-4-hydrogen-1m:low
+  memory: cursor/gemini-4-hydrogen-1m:low
+  widget: cursor/gemini-4-hydrogen-1m:low
+  commit: cursor/gemini-4-hydrogen-1m:low
 
 defaultThinkingLevel: medium
 
@@ -47,24 +48,25 @@ advisor:
 prewalk:
   enabled: false
 
-# Gemini-only fallbacks on Cursor. Every chat chain is overridden: the global small-role chains point to Claude Haiku.
+# Gemini-only fallbacks on Copilot, the same model at the same effort. Every chat chain is overridden: the global
+# small-role chains point to Claude Haiku.
 # Cursor's base gemini-4-* selectors have 300K context (2026-11-24); 1M is on the -1m selectors at the same price.
-# Hydrogen and Neon chains use -1m to match their 1M Copilot primaries; Cursor Carbon's 300K covers Copilot Carbon's 264K.
+# Hydrogen and Neon use Cursor's -1m selectors to match Copilot's 1M; Cursor Carbon's 300K covers Copilot Carbon's 264K.
 # Cursor list prices (in/out per 1M, 2026-12-02): hydrogen 1.5/7.5, neon 3/15, carbon 4/20 (catalog diff 2026-12-02).
 retry:
   fallbackChains:
-    default: [cursor/gemini-4-hydrogen-1m:high]
-    plan: [cursor/gemini-4-carbon:high]
-    slow: [cursor/gemini-4-carbon:high]
-    code-review: [cursor/gemini-4-carbon:high]
-    pr-fixes: [cursor/gemini-4-hydrogen-1m:high]
-    advisor: [cursor/gemini-4-neon-1m:medium]
-    vision: [cursor/gemini-4-hydrogen-1m:low]
-    task: [cursor/gemini-4-hydrogen-1m:medium]
-    designer: [cursor/gemini-4-carbon:medium]
-    smol: [cursor/gemini-4-hydrogen-1m:low]
-    fast: [cursor/gemini-4-hydrogen-1m:low]
-    tiny: [cursor/gemini-4-hydrogen-1m:low]
-    memory: [cursor/gemini-4-hydrogen-1m:low]
-    widget: [cursor/gemini-4-hydrogen-1m:low]
-    commit: [cursor/gemini-4-hydrogen-1m:low]
+    default: [github-copilot/gemini-4-hydrogen:high]
+    plan: [github-copilot/gemini-4-carbon:high]
+    slow: [github-copilot/gemini-4-carbon:high]
+    code-review: [github-copilot/gemini-4-carbon:high]
+    pr-fixes: [github-copilot/gemini-4-hydrogen:high]
+    advisor: [github-copilot/gemini-4-neon-1m:medium]
+    vision: [github-copilot/gemini-4-hydrogen:low]
+    task: [github-copilot/gemini-4-hydrogen:medium]
+    designer: [github-copilot/gemini-4-carbon:medium]
+    smol: [github-copilot/gemini-4-hydrogen:low]
+    fast: [github-copilot/gemini-4-hydrogen:low]
+    tiny: [github-copilot/gemini-4-hydrogen:low]
+    memory: [github-copilot/gemini-4-hydrogen:low]
+    widget: [github-copilot/gemini-4-hydrogen:low]
+    commit: [github-copilot/gemini-4-hydrogen:low]

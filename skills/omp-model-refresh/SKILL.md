@@ -85,7 +85,7 @@ f=$(mktemp); omp --config /tmp/cand.yml -p --no-session --mode json "reply with 
 
 1. **Catalog changes:** a short summary of the diff.
 2. **Recommendations:** one table per scope (global and each preset) with columns Role | Current | Proposed | Evidence | Risk. Evidence is a catalog fact, a bench number with its date, or a cited release note. Leave a role unchanged when no candidate beats the incumbent on evidence.
-3. **YAML:** ready-to-paste blocks with only the changed keys. Include matching `retry.fallbackChains` entries (same class, inside policy). The `default` chain catches every role without its own chain.
+3. **YAML:** ready-to-paste blocks with only the changed keys. Include matching `retry.fallbackChains` entries (same class, inside policy). The `default` chain catches every role without its own chain. Since 2026-12-17 the chat roles run on Cursor first (to conserve Copilot credits) with the same model on Copilot, at the same effort, as the first fallback; keep that order unless the user asks otherwise, and keep existing Cursor `-fast` tiers.
 4. **Unverified items,** labeled as such.
 
 ### 6. Apply (only when the user asks), then save the snapshot
