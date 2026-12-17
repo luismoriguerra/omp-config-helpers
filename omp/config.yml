@@ -1,5 +1,5 @@
 modelRoles:
-  default: github-copilot/claude-fable-5.2:medium
+  default: github-copilot/claude-opus-5.5-1m:medium
   slow: github-copilot/claude-opus-5.5-1m:high
   plan: github-copilot/claude-opus-5.5-1m:max
   smol: github-copilot/claude-haiku-5.5:low
