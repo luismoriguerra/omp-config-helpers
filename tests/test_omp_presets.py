@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Offline regression checks for the fast `commit` rule in omp/presets/omp-presets.sh.
+"""Offline regression checks for preset commit routing.
 
-  python3 tests/test_omp_presets.py
+  python3 tests/test_omp_presets.py [path/to/omp-presets.sh]
 
-Sources the repo's helper in zsh -f and in bash --noprofile --norc, with an empty
+Sources the selected helper in zsh -f and in bash --noprofile --norc, with an empty
 environment except HOME (a temp dir) and PATH (only a recording `omp`). Each shell
 refuses to call the helper unless `omp` resolves to the recorder, so no case can
 reach an installed omp or the network. The recorder saves its argv and
 PI_CONFIG_FILES and exits 7.
 """
+import argparse
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from pathlib import Path
 
 HELPER = Path(__file__).resolve().parent.parent / "omp" / "presets" / "omp-presets.sh"
 SHELLS = {"zsh": ["/bin/zsh", "-f"], "bash": ["/bin/bash", "--noprofile", "--norc"]}
+PRESETS = ("fast", "smart", "balanced", "anthropic", "openai", "gemini", "go", "go-fast", "go-smart")
 RECORDER_EXIT = 7
 UNSET = "<unset>"
 
@@ -36,57 +38,49 @@ RECORDER = """#!/bin/sh
 {{
   if [ "${{PI_CONFIG_FILES+x}}" = x ]; then printf '%s\\0' "$PI_CONFIG_FILES"; else printf '%s\\0' '{unset}'; fi
   for a in "$@"; do printf '%s\\0' "$a"; done
-}} > '{record}'
+}} > "$HOME/record"
 exit {code}
 """
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("helper", nargs="?", type=Path, default=HELPER)
+    helper = parser.parse_args().helper.resolve(strict=True)
     tmp = Path(tempfile.mkdtemp(prefix="omp-presets-test-"))
     try:
-        return run(tmp)
+        return run(tmp, helper)
     finally:
         shutil.rmtree(tmp)
 
 
-def run(tmp):
-    home, bindir = tmp / "home", tmp / "bin"
+def run(tmp, helper):
+    home, bindir = tmp / "home with spaces", tmp / "bin"
     home.mkdir()
     bindir.mkdir()
-    record = tmp / "record"
+    record = home / "record"
     recorder = bindir / "omp"
-    recorder.write_text(RECORDER.format(unset=UNSET, record=record, code=RECORDER_EXIT))
+    recorder.write_text(RECORDER.format(unset=UNSET, code=RECORDER_EXIT))
     recorder.chmod(0o755)
-    cfg = f"{home}/.omp/presets/fast.yml"
-    base = f"{tmp}/base.yml"
-
-    # (name, pre-set PI_CONFIG_FILES or None, call, expected argv, expected PI_CONFIG_FILES seen by omp)
-    cases = [
-        ("omp-fast commit: overlay via PI_CONFIG_FILES only",
-         None, ["omp-fast", "commit", "--dry-run"], ["commit", "--dry-run"], cfg),
-        ("ompp fast commit: overlay via PI_CONFIG_FILES only",
-         None, ["ompp", "fast", "commit", "--dry-run"], ["commit", "--dry-run"], cfg),
-        ("commit: caller's layers first, fast.yml last",
-         base, ["omp-fast", "commit", "--dry-run", "--no-changelog"], ["commit", "--dry-run", "--no-changelog"],
-         f"{base}:{cfg}"),
-        ("ompp fast commit: caller's layers first, fast.yml last",
-         base, ["ompp", "fast", "commit", "--dry-run"], ["commit", "--dry-run"], f"{base}:{cfg}"),
-        ("-p 'commit' is a prompt: --config path",
-         None, ["omp-fast", "-p", "commit"], ["--config", cfg, "-p", "commit"], UNSET),
-        ("launch commit: --config path, launch kept first after it",
-         None, ["omp-fast", "launch", "commit"], ["--config", cfg, "launch", "commit"], UNSET),
-        ("prompt with spaces and an empty argument keep their boundaries",
-         None, ["omp-fast", "-p", "commit this file", ""], ["--config", cfg, "-p", "commit this file", ""], UNSET),
-        ("leading flag: no search for a later commit",
-         None, ["omp-fast", "--thinking", "high", "commit", "--dry-run"],
-         ["--config", cfg, "--thinking", "high", "commit", "--dry-run"], UNSET),
-        ("ompp fast with a leading flag: no search for a later commit",
-         base, ["ompp", "fast", "--thinking", "high", "commit"], ["--config", cfg, "--thinking", "high", "commit"],
-         base),
-        ("other presets keep --config for commit",
-         None, ["omp-smart", "commit", "--dry-run"],
-         ["--config", f"{home}/.omp/presets/smart.yml", "commit", "--dry-run"], UNSET),
-    ]
+    layers = f"{tmp}/first layer.yml:{tmp}/second.yml"
+    # (description, caller layers, invocation, argv and layers seen by omp)
+    cases = [("unwrapped binary", None, ["command", "omp", "commit"], ["commit"], UNSET)]
+    for name in PRESETS:
+        cfg = f"{home}/.omp/presets/{name}.yml"
+        for entry in ([f"omp-{name}"], ["ompp", name]):
+            flags = ["commit", "--model", "fixture/override", "--dry-run", "--context", "two words"]
+            for before, args, expected, seen in (
+                (None, ["commit"], ["commit"], cfg),
+                ("", ["commit", "--dry-run"], ["commit", "--dry-run"], cfg),
+                (layers, flags, flags, f"{layers}:{cfg}"),
+                (None, ["-p", "commit"], ["--config", cfg, "-p", "commit"], UNSET),
+                (layers, ["launch", "commit"], ["--config", cfg, "launch", "commit"], layers),
+                (layers, ["--thinking", "high", "commit"], ["--config", cfg, "--thinking", "high", "commit"], layers),
+                (None, ["-p", "commit this file", ""], ["--config", cfg, "-p", "commit this file", ""], UNSET),
+                (None, [], ["--config", cfg], UNSET),
+            ):
+                call = entry + args
+                cases.append((repr(call), before, call, expected, seen))
 
     failures = 0
     for shell, argv0 in SHELLS.items():
@@ -95,7 +89,7 @@ def run(tmp):
             if preset is not None:
                 env["PI_CONFIG_FILES"] = preset
             record.unlink(missing_ok=True)
-            p = subprocess.run([*argv0, "-c", SCRIPT, shell, str(HELPER), str(recorder), *call],
+            p = subprocess.run([*argv0, "-c", SCRIPT, shell, str(helper), str(recorder), *call],
                                env=env, cwd=tmp, stdin=subprocess.DEVNULL, capture_output=True, text=True)
             got = record.read_bytes().decode().split("\0")[:-1] if record.exists() else None
             errors = []
@@ -111,12 +105,13 @@ def run(tmp):
             after = preset if preset is not None else UNSET
             if p.stdout != after:
                 errors.append(f"caller's PI_CONFIG_FILES after the call {p.stdout!r}, want {after!r}")
-            print(f"{'ok  ' if not errors else 'FAIL'} {shell}: {name}")
+            if errors:
+                print(f"FAIL {shell}: {name}")
             for e in errors:
                 print(f"     {e}")
             failures += bool(errors)
 
-    print(f"{failures} failure(s)" if failures else "all passed")
+    print(f"{failures} failure(s)" if failures else f"{len(SHELLS) * len(cases)} cases passed: {helper}")
     return 1 if failures else 0
 
 

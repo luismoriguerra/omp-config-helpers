@@ -86,6 +86,8 @@ Log in to your providers in omp again: credentials live in omp's databases and a
 
 Machine-specific roles (for example `tiny: local/falcon-h1-90m`, which needs the local model) may need editing after a restore.
 
+Use `omp-go commit [flags]` or `ompp go commit [flags]` for Go diffs; substitute `go-fast`, `go-smart` or another preset as needed. Put `commit` first and any flags after it. The optional zsh wrapper below bypasses the helper: plain `omp commit` can select the global model because omp drops `--config` before `commit`. To activate updated named functions in an existing shell, run `source "$HOME/.omp/presets/omp-presets.sh"`.
+
 ### Optional: interactive `omp` default
 
 By default, plain `omp` runs the global config, and only the named functions (`omp-go`, `ompp go`, …) add a preset. To make plain `omp` launch one preset in **interactive zsh only**, append this block to `~/.zshrc` after the `source` line above. It is a personal, per-machine choice: it is not in `omp-presets.sh`, so `omp-restore` never installs it and other machines keep the global default. This machine uses `go` (`omp-go`, DeepSeek V4.1 Flash `:high`); put another preset name on the `local cfg=` line to change it.
@@ -95,7 +97,7 @@ By default, plain `omp` runs the global config, and only the named functions (`o
 # Orca's shell integration redefines `omp` at the first prompt (after this file runs), so a one-shot
 # preexec hook re-applies ours before the first command. Inside Orca, `omp` and `omp launch` go
 # through Orca's __orca_omp (status extension) with the subcommand kept first, as Orca dispatches
-# on $1; subcommands Orca runs without the extension (config, commit, acp, …) get the overlay only.
+# on $1. For commit, use a named preset: this wrapper passes only --config.
 _omp_daily() {
   local cfg="$HOME/.omp/presets/go.yml"
   if (( ! $+functions[__orca_omp] )); then
