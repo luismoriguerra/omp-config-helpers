@@ -16,8 +16,8 @@ Turn catalog changes and new releases into evidence-backed role recommendations.
 
 ## Context
 
-- **Allowed providers:** `github-copilot` and `cursor`. Override with `--allowed` or env `OMP_ALLOWED_PROVIDERS`.
-- **Scopes to recommend for:** global `~/.omp/agent/config.yml`, plus every preset in `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini, go, go-smart). Keep the anthropic preset Claude-only, the openai preset GPT-only, the gemini preset Gemini-only, and go / go-smart OpenCode Go-only. For the Go presets run `catalog_diff.py --allowed opencode-go` without `--save`: the snapshot holds the Copilot and Cursor baseline, and saving a Go-only catalog would replace it.
+- **Allowed providers:** `github-copilot` and `cursor`. Override with `--allowed` or env `OMP_ALLOWED_PROVIDERS`. Exception since 2026-12-18: fast, balanced and smart end each Claude-compatible chat chain with Claude on `anthropic` (Claude Enterprise login, `omp login anthropic`), after the Cursor and Copilot entries; see `omp-config-audit` rule 4.
+- **Scopes to recommend for:** global `~/.omp/agent/config.yml`, plus every preset in `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini, go, go-fast, go-smart). Keep the anthropic preset Claude-only, the openai preset GPT-only, the gemini preset Gemini-only, and go / go-fast / go-smart OpenCode Go-only. For the Go presets run `catalog_diff.py --allowed opencode-go` without `--save`, and for the Anthropic third level `catalog_diff.py --allowed anthropic` without `--save` (its last section lists referenced `anthropic/*` selectors missing from the catalog). The snapshot holds the Copilot and Cursor baseline: the script diffs only the snapshot entries of the providers you pass (so a provider with no baseline shows every model as added), and refuses `--save` when that would drop a provider from the snapshot.
 - **Catalog snapshot:** `~/.omp/presets/catalog-snapshot.json`. Update it only after the user has seen the report.
 - **Companion skill:** `omp-config-audit`. Use its script for validation and its "Applying changes" steps.
 
@@ -85,7 +85,7 @@ f=$(mktemp); omp --config /tmp/cand.yml -p --no-session --mode json "reply with 
 
 1. **Catalog changes:** a short summary of the diff.
 2. **Recommendations:** one table per scope (global and each preset) with columns Role | Current | Proposed | Evidence | Risk. Evidence is a catalog fact, a bench number with its date, or a cited release note. Leave a role unchanged when no candidate beats the incumbent on evidence.
-3. **YAML:** ready-to-paste blocks with only the changed keys. Include matching `retry.fallbackChains` entries (same class, inside policy). The `default` chain catches every role without its own chain. Since 2026-12-17 the chat roles run on Cursor first (to conserve Copilot credits) with the same model on Copilot, at the same effort, as the first fallback; keep that order unless the user asks otherwise, and keep existing Cursor `-fast` tiers.
+3. **YAML:** ready-to-paste blocks with only the changed keys. Include matching `retry.fallbackChains` entries (same class, inside policy). The `default` chain catches every role without its own chain. Since 2026-12-17 the chat roles run on Cursor first (to conserve Copilot credits) with the same model on Copilot, at the same effort, as the first fallback; keep that order unless the user asks otherwise, and keep existing Cursor `-fast` tiers. In fast, balanced and smart (since 2026-12-18) keep the Anthropic Claude entry last, at the primary's effort; when a Claude model is replaced, update its `anthropic/` selector from `omp models anthropic` (dashes, no `-1m` or `-fast` variants as of 2026-12-18).
 4. **Unverified items,** labeled as such.
 
 ### 6. Apply (only when the user asks), then save the snapshot

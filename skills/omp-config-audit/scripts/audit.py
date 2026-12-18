@@ -49,13 +49,17 @@ def split_selector(value):
 
 
 class Auditor:
-    def __init__(self, catalog, allowed):
+    def __init__(self, catalog, allowed, fallback_only=frozenset()):
         self.catalog = catalog
         self.allowed = allowed
+        self.fallback_only = fallback_only - allowed
         self.providers = {m["provider"] for m in catalog.values()}
 
-    def check(self, where, value, findings):
-        """Validate one selector; return the bare selector when it is a concrete model."""
+    def check(self, where, value, findings, fallback=False):
+        """Validate one selector; return the bare selector when it is a concrete model.
+
+        `fallback` is True for a chain entry that follows at least one allowed-provider entry.
+        """
         sel, level = split_selector(value)
         if sel.startswith("@") or sel == "*":
             return None
@@ -68,7 +72,10 @@ class Auditor:
             findings.append(("WARN", where, f"`{sel}`: provider `{provider}` is not available (not logged in or disabled); entry is skipped"))
         elif model is None and not sel.endswith("/*"):
             findings.append(("ERROR", where, f"`{sel}` is not in the `{provider}` catalog (removed or renamed); run `omp models find`"))
-        if provider not in self.allowed and provider in self.providers and provider not in {"web", "local"}:
+        if provider in self.fallback_only and provider in self.providers and not fallback:
+            findings.append(("WARN", where, f"`{sel}`: `{provider}` is allowed only as a fallback after the "
+                                            f"{sorted(self.allowed)} entries of a chain"))
+        elif provider not in self.allowed | self.fallback_only and provider in self.providers and provider not in {"web", "local"}:
             findings.append(("WARN", where, f"`{sel}` sends data to `{provider}`, outside allowed {sorted(self.allowed)}"))
         if model and level and level not in {"off", "auto", "inherit"}:
             supported = model.get("thinking") or []
@@ -95,9 +102,17 @@ class Auditor:
                     effective[role] = (sel, split_selector(part.strip())[1] or thinking)
         for key, entries in chains.items():
             runners = [e for e in entries or [] if e.startswith("web/") and e in self.catalog]
+            after_allowed = after_extra = False
             for entry in entries or []:
-                if entry not in runners:
-                    self.check(f"retry.fallbackChains.{key}", entry, findings)
+                if entry in runners:
+                    continue
+                provider = entry.split("/", 1)[0]
+                if provider in self.allowed and after_extra:
+                    findings.append(("WARN", f"retry.fallbackChains.{key}",
+                                     f"`{entry}` comes after a {sorted(self.fallback_only)} entry; keep fallback-only providers last"))
+                self.check(f"retry.fallbackChains.{key}", entry, findings, fallback=after_allowed)
+                after_allowed |= provider in self.allowed
+                after_extra |= provider in self.fallback_only
             if runners:
                 findings.append(("INFO", f"retry.fallbackChains.{key}",
                                  f"{len(runners)} third-party search runners (`web/*`) receive search queries"))
@@ -161,15 +176,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--allowed", default=os.environ.get("OMP_ALLOWED_PROVIDERS", "github-copilot,cursor"),
                     help="comma-separated provider IDs allowed by policy (env OMP_ALLOWED_PROVIDERS)")
+    ap.add_argument("--fallback-only", default=os.environ.get("OMP_FALLBACK_ONLY_PROVIDERS", "anthropic"),
+                    help="comma-separated provider IDs allowed only at the end of a fallback chain, after an allowed "
+                         "provider (env OMP_FALLBACK_ONLY_PROVIDERS; empty to disallow)")
     ap.add_argument("--project", help="also apply this directory's .omp/config.yml layer")
     ap.add_argument("--quiet", action="store_true", help="findings only, no effective-config dumps")
     args = ap.parse_args()
     allowed = {p.strip() for p in args.allowed.split(",") if p.strip()}
+    fallback_only = frozenset(p.strip() for p in args.fallback_only.split(",") if p.strip()) - allowed
 
     cwd = args.project or tempfile.mkdtemp(prefix="omp-audit-")
     project_layer = (Path(cwd) / ".omp" / "config.yml").exists()
     print(f"omp: {omp(['--version'], cwd)}")
-    print(f"allowed providers: {sorted(allowed)}")
+    print(f"allowed providers: {sorted(allowed)}" + (f"; fallback-only: {sorted(fallback_only)}" if fallback_only else ""))
     print("layers: global ~/.omp/agent/config.yml" + (f" + project {cwd}/.omp/config.yml" if project_layer else ""))
 
     catalog = {m["selector"]: m for m in json.loads(omp(["models", "--kind", "all", "--json"], cwd))["models"]}
@@ -177,14 +196,17 @@ def main():
     for m in catalog.values():
         groups[m["provider"]] = groups.get(m["provider"], 0) + 1
     print(f"selectable providers: {dict(sorted(groups.items()))}")
-    outside = sorted(set(groups) - allowed - {"web", "local"})
+    outside = sorted(set(groups) - allowed - fallback_only - {"web", "local"})
     if outside:
         print(f"selectable but outside policy: {outside}")
+    extra = sorted(set(groups) & fallback_only)
+    if extra:
+        print(f"selectable fallback-only providers (unset roles can still auto-resolve to them): {extra}")
     watchdog = sorted((Path.home() / ".omp" / "agent").glob("WATCHDOG.y*ml"))
     if watchdog:
         print(f"advisor roster files (may name other models): {[str(p) for p in watchdog]}")
 
-    auditor = Auditor(catalog, allowed)
+    auditor = Auditor(catalog, allowed, fallback_only)
     total = dict.fromkeys(SEVERITIES, 0)
     base = None
     for name, overlay in [("global", None)] + [(f"preset:{p.stem}", p) for p in sorted(PRESETS_DIR.glob("*.yml"))]:

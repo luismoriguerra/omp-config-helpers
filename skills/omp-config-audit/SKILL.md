@@ -15,9 +15,9 @@ Evaluate omp model routing and recommend changes. Measure the live config; never
 
 ## Context
 
-- **Policy:** allowed providers are `github-copilot` and `cursor`. Override with `--allowed a,b` or env `OMP_ALLOWED_PROVIDERS`.
+- **Policy:** allowed providers are `github-copilot` and `cursor`. Override with `--allowed a,b` or env `OMP_ALLOWED_PROVIDERS`. `anthropic` (Claude Enterprise login) is **fallback-only**: valid only at the end of a fallback chain, after its Cursor and Copilot entries. Override with `--fallback-only a,b` or env `OMP_FALLBACK_ONLY_PROVIDERS` (empty disallows it). Since 2026-12-18 only the fast, balanced and smart presets use it, as a third level on Claude-compatible chains.
 - **Global config:** `~/.omp/agent/config.yml`.
-- **Presets:** every `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini, go, go-smart). These are read-only `--config` overlays, run via the `omp-<name>` and `ompp <name>` shell functions in `~/.omp/presets/omp-presets.sh`.
+- **Presets:** every `~/.omp/presets/*.yml` (today: fast, smart, balanced, anthropic, openai, gemini, go, go-fast, go-smart). These are read-only `--config` overlays, run via the `omp-<name>` and `ompp <name>` shell functions in `~/.omp/presets/omp-presets.sh`.
 - **Merge rules:** overlays sit on top of global config. Mappings (`modelRoles`, `retry.fallbackChains`) deep-merge, so a preset inherits every role and chain it does not set. Scalars and arrays replace.
 
 ## Run
@@ -30,7 +30,7 @@ python3 ~/.claude/skills/omp-config-audit/scripts/audit.py --project /path/to/re
 
 The script is read-only. It exits 1 when any ERROR exists. Presets show only the findings they add on top of global.
 
-After changing `audit.py`, run its regression checks (they use the live catalog and throwaway overlays):
+After changing `audit.py`, run its regression checks (they use the live catalog and throwaway overlays, send no model request, and need the `anthropic` login for the fallback-only cases):
 ```bash
 python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py
 ```
@@ -42,6 +42,7 @@ python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py
 | Selector not in the catalog of an available provider (renamed or removed) | ERROR |
 | Provider not available (not logged in or disabled), so the entry is skipped | WARN |
 | Selector sends data to a provider outside policy | WARN |
+| Fallback-only provider (`anthropic`) as a role primary, first in a chain, or followed by a Cursor or Copilot entry | WARN |
 | Thinking suffix not supported by the model (omp clamps it) | WARN |
 | `smol` same model **and** thinking level as `default` (a suffix-less role uses `defaultThinkingLevel`) | WARN |
 | `advisor` same model as `default`, or unset while the advisor is enabled | WARN |
@@ -58,10 +59,10 @@ python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py
 
 These come from omp docs (omp.sh/docs/roles, /docs/settings, /docs/advisor, docs/providers.md) and verified local runs.
 
-1. **Roles are preferences, not boundaries.** Unset roles auto-resolve from *any* authenticated provider. Only `disabledProviders` enforces a boundary, and it is a denylist. Every non-allowed provider must be listed. `enabledProviders` is for discovery sources (rules and skills), not models.
+1. **Roles are preferences, not boundaries.** Unset roles auto-resolve from *any* authenticated provider. Only `disabledProviders` enforces a boundary, and it is a denylist. Every non-allowed provider must be listed. `enabledProviders` is for discovery sources (rules and skills), not models. Since 2026-12-18 the global list no longer contains `anthropic` (needed for the three-level fallbacks), so while the Anthropic login is valid an unset role in any non-Go scope can auto-resolve to it; pin roles accordingly.
 2. **Arrays replace across layers.** A project or preset `disabledProviders` array discards the global one entirely. Repeat the global IDs if you mean to add to it.
 3. **Pin roles whose behavior must stay stable.** Do not rely on auto-follow (for example, "unset `tiny` follows `smol`"). The hub shows `auto → …` for unpinned roles.
-4. **Fallback chains:** the `default` chain is reused by every chat role without its own chain. Give each role a same-class chain (small to small, Opus to Opus). An explicit `[]` means no fallback. Model-kind roles (`web`, `image`, `speech`, `dictation`, `judge`) never use `default`. Since 2026-12-17 the setup runs chat roles on Cursor first with the same model on Copilot as the first fallback; flag a Copilot primary outside the Go presets, and a chain that starts with its own primary.
+4. **Fallback chains:** the `default` chain is reused by every chat role without its own chain. Give each role a same-class chain (small to small, Opus to Opus). An explicit `[]` means no fallback. Model-kind roles (`web`, `image`, `speech`, `dictation`, `judge`) never use `default`. Since 2026-12-17 the setup runs chat roles on Cursor first with the same model on Copilot as the first fallback; flag a Copilot primary outside the Go presets, and a chain that starts with its own primary. **Three-level exception (since 2026-12-18):** in fast, balanced and smart only, each chat chain ends with Claude on Anthropic (`anthropic/claude-{opus,sonnet,haiku}-5-5`, copied from `omp models anthropic`) at the primary's effort. Flag an `anthropic` entry in the global config or any other preset, Claude in a GPT-only or Gemini-only chain, and a Claude last resort that puts the advisor on the same model as the driver's last resort. The Go presets stay the explicit Go-only exception, with `anthropic` in their own `disabledProviders`.
 5. **The advisor is a data-egress path.** It receives prompts, agent output, reasoning and tool results. Keep it inside policy, and prefer a different model family from `default` for an independent review. Check `~/.omp/agent/WATCHDOG.yml` and any project `WATCHDOG.yml` rosters, which can name their own models.
 6. **Speed presets:** `advisor.enabled: false` or `syncBacklog: "off"`, `prewalk` off, low default thinking.
 7. **`web` and `image` roles** often resolve to `google-antigravity` or other vendors. Flag them under the policy, but do not "fix" them by pointing at a chat model without testing a real search or image call.

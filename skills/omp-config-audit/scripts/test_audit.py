@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for audit.py's smol/prewalk logic, run against the live omp catalog.
+"""Regression checks for audit.py's smol/prewalk, advisor-fallback and fallback-only provider logic, run against the live omp catalog.
 
   python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py
 
@@ -21,6 +21,7 @@ SONNET = "github-copilot/claude-sonnet-5.5-1m"
 HAIKU = "github-copilot/claude-haiku-5.5"
 C_SONNET = "cursor/claude-sonnet-5-5-1m"
 C_OPUS = "cursor/claude-opus-5-5-1m"
+A_SONNET = "anthropic/claude-sonnet-5-5"
 
 CASES = [
     # (name, default, smol, prewalk, expect smol WARN, expect prewalk INFO)
@@ -38,6 +39,16 @@ ADVISOR_CASES = [
     ("distinct reviewer fallback", True, f"[{C_SONNET}:medium]", f"[{C_OPUS}:medium]", False),
     ("advisor disabled", False, f"[{C_SONNET}:medium]", f"[{C_SONNET}:medium]", False),
     ("advisor has no fallback", True, f"[{C_SONNET}:medium]", "[]", False),
+]
+
+FALLBACK_ONLY_CASES = [
+    # (name, overlay YAML, expect a fallback-only WARN)
+    ("last after Copilot", f"retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium]\n", False),
+    ("last after Cursor and Copilot", f"retry:\n  fallbackChains:\n    default: [{C_SONNET}:medium, {SONNET}:medium, {A_SONNET}:medium]\n", False),
+    ("first in chain", f"retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium, {SONNET}:medium]\n", True),
+    ("only entry", f"retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium]\n", True),
+    ("Copilot after it", f"retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium, {C_SONNET}:medium]\n", True),
+    ("role primary", f"modelRoles:\n  default: {A_SONNET}:medium\n", True),
 ]
 
 
@@ -74,6 +85,21 @@ def main():
         ok = got == want
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  advisor fallback, {name}: WARN={got} (want {want})")
+
+    if A_SONNET not in catalog:
+        print(f"FAIL  fallback-only: {A_SONNET} missing from catalog (anthropic not logged in or disabled)")
+        return 1
+    extra = audit.Auditor(catalog, {"github-copilot", "cursor"}, frozenset({"anthropic"}))
+    for name, yaml, want in FALLBACK_ONLY_CASES:
+        overlay = Path(cwd) / "case.yml"
+        overlay.write_text(yaml)
+        _, findings = extra.scope(cwd, overlay)
+        got = any(sev == "WARN" and "anthropic" in msg and ("fallback" in msg or "last" in msg)
+                  for sev, _, msg in findings)
+        outside = any("outside allowed" in msg and "anthropic" in msg for _, _, msg in findings)
+        ok = got == want and not outside
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'}  fallback-only, {name}: WARN={got} (want {want}), outside-policy WARN={outside} (want False)")
     return 1 if failures else 0
 
 

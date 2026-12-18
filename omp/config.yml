@@ -100,4 +100,3 @@ update:
 disabledProviders:
   - opencode-zen
   - google-antigravity
-  - anthropic

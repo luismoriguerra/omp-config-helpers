@@ -18,7 +18,7 @@ This setup is based on my post [omp Model Roles Are Preferences, Not Boundaries:
 - **`modelRoles` is a preference, not an allowlist.** Unset roles auto-resolve from any authenticated provider, so the config and presets pin every role they care about.
 - **`disabledProviders` is the boundary.** It is a denylist you maintain, and arrays replace across layers, so a preset or project file that sets it drops the global list.
 - **Layers merge.** Presets are `--config` overlays: `modelRoles` and `retry.fallbackChains` deep-merge with the global config, scalars and arrays replace.
-- **The advisor is a data-egress decision.** It receives prompts, output, and tool results, so it stays inside the allowed providers.
+- **The advisor is a data-egress decision.** It receives prompts, output, and tool results, so it stays inside the allowed providers (Cursor and Copilot, plus Anthropic as the last fallback in the fast, balanced and smart presets).
 - **Verify instead of trusting the YAML.** `omp-config-audit` and the smoke test in its skill implement the post's checks: effective config, catalog, and which provider actually answered.
 
 ## What is tracked
@@ -82,7 +82,7 @@ Then wire the preset shell functions (they are restored to `~/.omp/presets/omp-p
 echo 'source "$HOME/.omp/presets/omp-presets.sh"' >> ~/.zshrc
 ```
 
-Log in to your providers in omp again: credentials live in omp's databases and are never in this repo.
+Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. `omp-fast`, `omp-balanced` and `omp-smart` end their fallback chains with Claude on Anthropic (Claude Enterprise); activate or renew that level with `omp login anthropic` (an interactive login that lasts 30 days). Without it omp skips those entries.
 
 Machine-specific roles (for example `tiny: local/falcon-h1-90m`, which needs the local model) may need editing after a restore.
 

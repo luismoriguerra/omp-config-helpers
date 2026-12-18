@@ -3,7 +3,7 @@
 # Cursor first since 2026-12-17 (to conserve Copilot credits): every chat role here, and every one inherited from the
 # global config except the local tiny, runs on Cursor with its Copilot peer as fallback. The advisor and smol/fast moved
 # from Copilot to the ordinary Cursor tier of the same model; Cursor caps output at 64K where Copilot allows 128K.
-# The 2026-12-15 race below ran the advisor on Copilot.
+# The 2026-12-15 race below ran the advisor on Copilot. Since 2026-12-18 every chain ends with Claude on Anthropic (below).
 # Goal: quality close to smart, with a default model faster than balanced's; cost is not a constraint.
 # Picks come from a real-task race of DEFAULT MODELS ONLY on 2026-11-18 (`--model` over the global config, not full presets;
 # 2 runs each; spec-only task graded by 15 hidden tests; all configs passed 15/15). Balanced's prewalk-to-Haiku was not exercised.
@@ -60,23 +60,30 @@ advisor:
 prewalk:
   enabled: false
 
-# One-element chains on Copilot, the other provider. Driver and advisor keep different families in every fallback case:
+# Cursor primary, then Copilot, then Claude on Anthropic (Claude Enterprise login, since 2026-12-18) at the role's effort.
+# Driver and advisor keep different families through the Copilot step:
 # default GPT (Cursor) or GPT-6.2-sol (Copilot) against advisor Opus (Cursor) or Opus (Copilot).
+# Anthropic serves Claude only, so default's last resort changes family to Sonnet 5.5, not Opus: the advisor's
+# own last entry is Opus, so the two never land on one model (Claude reviewing Claude at that point).
 # Without these, default would inherit the global Opus chain and the advisor the global GPT chain.
 # plan/slow are the exception: Opus driver and Opus advisor are one family. In a Cursor outage both land on
-# github-copilot/claude-opus-5.5-1m, plan/slow at :high and the advisor at :medium.
+# github-copilot/claude-opus-5.5-1m, plan/slow at :high and the advisor at :medium; on Anthropic, on claude-opus-5-5.
+# Anthropic's Claude 5.5 selectors are 1M context, 128K output, low..max; no -fast tier, so plan/slow lose it there.
 # Static choices: no chain here was benchmarked or seen failing over. Maps deep-merge: only these chains replace the global ones.
 retry:
   fallbackChains:
-    default: [github-copilot/gpt-6.2-sol:medium]
-    plan: [github-copilot/claude-opus-5.5-1m:high]
-    slow: [github-copilot/claude-opus-5.5-1m:high]
-    advisor: [github-copilot/claude-opus-5.5-1m:medium]
-    # code-review/pr-fixes follow @default; the same GPT fallback keeps them off the Opus advisor's model
-    code-review: [github-copilot/gpt-6.2-sol:medium]
-    pr-fixes: [github-copilot/gpt-6.2-sol:medium]
-    # same model, 1M context, on Copilot
-    smol: [github-copilot/claude-sonnet-5.5-1m:low]
-    fast: [github-copilot/claude-sonnet-5.5-1m:low]
-    # same as smart and balanced: Ember steps up to Sonnet 5.5 1M :low on failure
-    commit: [github-copilot/claude-sonnet-5.5-1m:low]
+    default: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
+    plan: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
+    slow: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
+    advisor: [github-copilot/claude-opus-5.5-1m:medium, anthropic/claude-opus-5-5:medium]
+    # code-review/pr-fixes follow @default; the same chain keeps them off the Opus advisor's model
+    code-review: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
+    pr-fixes: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
+    # same model, 1M context, on Copilot, then Anthropic
+    smol: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
+    fast: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
+    # same as smart and balanced: Ember steps up to Sonnet 5.5 :low on failure
+    commit: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
+    # memory/widget keep the global Haiku role; these replace the global chains only to add the Anthropic step
+    memory: [github-copilot/claude-haiku-5.5:low, anthropic/claude-haiku-5-5:low]
+    widget: [github-copilot/claude-haiku-5.5:low, anthropic/claude-haiku-5-5:low]

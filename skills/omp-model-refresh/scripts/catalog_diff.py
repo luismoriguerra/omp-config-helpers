@@ -86,8 +86,11 @@ def main():
         return 0
 
     old_doc = json.loads(SNAPSHOT.read_text())
-    old = old_doc["models"]
-    print(f"snapshot from {old_doc['taken']}: {len(old)} models")
+    dropped = sorted({sel.split("/", 1)[0] for sel in old_doc["models"]} - allowed)
+    if args.save and dropped:
+        sys.exit(f"refusing --save: the snapshot also holds {dropped}, which --allowed {sorted(allowed)} would drop")
+    old = {sel: m for sel, m in old_doc["models"].items() if sel.split("/", 1)[0] in allowed}
+    print(f"snapshot from {old_doc['taken']}: {len(old)} models for these providers")
 
     added = sorted(set(now) - set(old))
     removed = sorted(set(old) - set(now))
