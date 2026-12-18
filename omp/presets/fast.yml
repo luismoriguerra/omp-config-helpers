@@ -73,7 +73,7 @@ prewalk:
 # Static choices: no chain here was benchmarked or seen failing over. Maps deep-merge: only these chains replace the global ones.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
-# Not live: omp cannot limit which Anthropic credential or billing route serves these entries (stored OAuth accounts
+# Blocked: omp cannot limit which Anthropic credential or billing route serves these entries (stored OAuth accounts
 # rotate, and a login API key, ANTHROPIC_API_KEY or --api-key also qualify), so Enterprise-only billing is unverified.
 disabledProviders:
   - opencode-zen

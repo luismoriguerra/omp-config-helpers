@@ -70,7 +70,7 @@ prewalk:
 # Until 2026-12-17 the GPT roles fell back to Cursor gpt-5.6-sol-1m (4/20); the Copilot GPT-6.2 peer replaces it.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
-# Not live: omp cannot limit which Anthropic credential or billing route serves these entries (stored OAuth accounts
+# Blocked: omp cannot limit which Anthropic credential or billing route serves these entries (stored OAuth accounts
 # rotate, and a login API key, ANTHROPIC_API_KEY or --api-key also qualify), so Enterprise-only billing is unverified.
 disabledProviders:
   - opencode-zen

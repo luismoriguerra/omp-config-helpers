@@ -82,7 +82,7 @@ Then wire the preset shell functions (they are restored to `~/.omp/presets/omp-p
 echo 'source "$HOME/.omp/presets/omp-presets.sh"' >> ~/.zshrc
 ```
 
-Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. The tracked `fast`, `balanced` and `smart` presets end their fallback chains with Claude on Anthropic and enable `anthropic` in their own `disabledProviders`. That proposal is blocked: omp cannot limit which Anthropic credential or billing route serves a request, so do not restore those presets until the stored Anthropic credentials are verified to be the Claude Enterprise login (`omp login anthropic`) only.
+Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. The tracked `fast`, `balanced` and `smart` presets end their fallback chains with Claude on Anthropic and enable `anthropic` in their own `disabledProviders`. That proposal is blocked: no supported way to enforce Enterprise-only billing was found for this setup. omp cannot limit which Anthropic credential or billing route serves a request, and checking the stored `omp login anthropic` login does not rule out a runtime `--api-key`, a `models.yml` key, `ANTHROPIC_*` environment variables or `.env` files.
 
 Machine-specific roles (for example `tiny: local/falcon-h1-90m`, which needs the local model) may need editing after a restore.
 

@@ -48,15 +48,28 @@ PLAN_CASES = [
 
 # The global list disables anthropic; these overlays re-enable it for their scope only, as the presets do.
 ENABLE = "disabledProviders: [opencode-zen, google-antigravity]\n"
+
+
+def fo_case(chain, primary=f"{C_SONNET}:medium", enable=True):
+    return (f"{ENABLE if enable else ''}modelRoles:\n  default: {primary}\n"
+            f"retry:\n  fallbackChains:\n    default: [{', '.join(chain)}]\n")
+
+
 FALLBACK_ONLY_CASES = [
-    # (name, overlay YAML, expect a chain-order WARN, expect the scope "selectable" WARN)
-    ("last after Copilot", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium]\n", False, True),
-    ("last after Cursor and Copilot", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{C_SONNET}:medium, {SONNET}:medium, {A_SONNET}:medium]\n", False, True),
-    ("first in chain", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium, {SONNET}:medium]\n", True, True),
-    ("only entry", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium]\n", True, True),
-    ("Copilot after it", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium, {C_SONNET}:medium]\n", True, True),
-    ("role primary", f"{ENABLE}modelRoles:\n  default: {A_SONNET}:medium\n", True, True),
-    ("disabled by the inherited global list", f"retry:\n  fallbackChains:\n    default: [{SONNET}:medium]\n", False, False),
+    # (name, scope, overlay YAML, expect a fallback-only WARN, expect the scope "selectable" WARN)
+    ("fast: Cursor primary, Copilot, then last", "fast", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium"]), False, True),
+    ("smart: Cursor primary, two Copilot entries, then last", "smart",
+     fo_case([f"{SONNET}:medium", f"{HAIKU}:medium", f"{A_SONNET}:medium"]), False, True),
+    ("fast: Cursor fallback before Copilot", "fast",
+     fo_case([f"{C_OPUS}:medium", f"{SONNET}:medium", f"{A_SONNET}:medium"]), True, True),
+    ("fast: first in chain", "fast", fo_case([f"{A_SONNET}:medium", f"{SONNET}:medium"]), True, True),
+    ("fast: only entry", "fast", fo_case([f"{A_SONNET}:medium"]), True, True),
+    ("fast: not last", "fast", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium", f"{HAIKU}:medium"]), True, True),
+    ("fast: role primary", "fast", fo_case([f"{SONNET}:medium"], primary=f"{A_SONNET}:medium"), True, True),
+    ("fast: Copilot primary", "fast", fo_case([f"{HAIKU}:medium", f"{A_SONNET}:medium"], primary=f"{SONNET}:medium"), True, True),
+    ("openai: unaffected scope", "openai", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium"]), True, True),
+    ("global: unaffected scope", "global", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium"]), True, True),
+    ("fast: disabled by the inherited global list", "fast", fo_case([f"{SONNET}:medium"], enable=False), False, False),
 ]
 
 
@@ -112,11 +125,11 @@ def main():
     if A_SONNET not in audit.load_catalog(cwd, enabled):
         print(f"FAIL  fallback-only: {A_SONNET} missing from the catalog with anthropic enabled (not logged in?)")
         return 1
-    extra = audit.Auditor({"github-copilot", "cursor"}, frozenset({"anthropic"}))
-    for name, yaml, want, want_sel in FALLBACK_ONLY_CASES:
+    extra = audit.Auditor({"github-copilot", "cursor"}, frozenset({"anthropic"}), frozenset({"fast", "balanced", "smart"}))
+    for name, scope, yaml, want, want_sel in FALLBACK_ONLY_CASES:
         overlay = Path(cwd) / "case.yml"
         overlay.write_text(yaml)
-        _, findings = extra.scope(cwd, overlay)
+        _, findings = extra.scope(cwd, overlay, scope)
         got = any(sev == "WARN" and where != "disabledProviders" and "anthropic" in msg
                   and ("fallback" in msg or "last" in msg) for sev, where, msg in findings)
         sel = any(sev == "WARN" and where == "disabledProviders" and "anthropic" in msg for sev, where, msg in findings)

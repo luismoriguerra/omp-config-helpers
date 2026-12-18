@@ -17,6 +17,7 @@ LEVELS = {"off", "minimal", "low", "medium", "high", "xhigh", "max", "auto", "in
 MODEL_KIND_ROLES = {"web", "image", "speech", "dictation", "judge"}
 SMALL_WORK_ROLES = ("tiny", "memory", "widget", "commit")
 DRIVER_ROLES = ("default", "plan", "slow")  # main-agent roles the advisor reviews
+FALLBACK_PRIMARY, FALLBACK_SECOND = "cursor", "github-copilot"  # required order before a fallback-only provider
 CHAT_ROLES = ("default", "smol", "slow", "plan", "vision", "commit", "tiny", "task", "advisor", "designer",
               "memory", "widget", "fast", "code-review", "pr-fixes")
 SEVERITIES = ["ERROR", "WARN", "INFO"]
@@ -65,17 +66,29 @@ def load_catalog(cwd, overlay=None):
     return {m["selector"]: m for m in json.loads(omp(["models", "--kind", "all", "--json"], cwd, overlay))["models"]}
 
 
+def primary_provider(roles, role):
+    """Provider of a role's first model, following `@role` aliases; None when the role is unset."""
+    value, seen = roles.get(role), set()
+    while isinstance(value, str) and value.startswith("@") and value not in seen:
+        seen.add(value)
+        value = roles.get(value[1:])
+    if not isinstance(value, str) or "/" not in value:
+        return None
+    return value.split(",", 1)[0].strip().split("/", 1)[0]
+
+
 class Auditor:
-    def __init__(self, allowed, fallback_only=frozenset()):
+    def __init__(self, allowed, fallback_only=frozenset(), fallback_scopes=frozenset()):
         self.allowed = allowed
         self.fallback_only = fallback_only - allowed
+        self.fallback_scopes = fallback_scopes
         self.catalog = {}
         self.providers = set()
 
     def check(self, where, value, findings, fallback=False):
         """Validate one selector; return the bare selector when it is a concrete model.
 
-        `fallback` is True for a chain entry that follows at least one allowed-provider entry.
+        `fallback` is True for a chain entry in an approved fallback-only position (see `scope`).
         """
         sel, level = split_selector(value)
         if sel.startswith("@") or sel == "*":
@@ -90,8 +103,9 @@ class Auditor:
         elif model is None and not sel.endswith("/*"):
             findings.append(("ERROR", where, f"`{sel}` is not in the `{provider}` catalog (removed or renamed); run `omp models find`"))
         if provider in self.fallback_only and provider in self.providers and not fallback:
-            findings.append(("WARN", where, f"`{sel}`: `{provider}` is allowed only as a fallback after the "
-                                            f"{sorted(self.allowed)} entries of a chain"))
+            findings.append(("WARN", where, f"`{sel}`: `{provider}` is allowed only as the last entry of a "
+                                            f"{sorted(self.fallback_scopes)} chat chain whose primary is "
+                                            f"`{FALLBACK_PRIMARY}`, after `{FALLBACK_SECOND}` entries only"))
         elif provider not in self.allowed | self.fallback_only and provider in self.providers and provider not in {"web", "local"}:
             findings.append(("WARN", where, f"`{sel}` sends data to `{provider}`, outside allowed {sorted(self.allowed)}"))
         if model and level and level not in {"off", "auto", "inherit"}:
@@ -100,7 +114,7 @@ class Auditor:
                 findings.append(("WARN", where, f"`{value}`: level `{level}` not in supported {supported}; omp clamps it"))
         return sel
 
-    def scope(self, cwd, overlay):
+    def scope(self, cwd, overlay, name="global"):
         findings = []
         self.catalog = load_catalog(cwd, overlay)
         self.providers = {m["provider"] for m in self.catalog.values()}
@@ -121,17 +135,15 @@ class Auditor:
                     effective[role] = (sel, split_selector(part.strip())[1] or thinking)
         for key, entries in chains.items():
             runners = [e for e in entries or [] if e.startswith("web/") and e in self.catalog]
-            after_allowed = after_extra = False
-            for entry in entries or []:
-                if entry in runners:
-                    continue
-                provider = entry.split("/", 1)[0]
-                if provider in self.allowed and after_extra:
-                    findings.append(("WARN", f"retry.fallbackChains.{key}",
-                                     f"`{entry}` comes after a {sorted(self.fallback_only)} entry; keep fallback-only providers last"))
-                self.check(f"retry.fallbackChains.{key}", entry, findings, fallback=after_allowed)
-                after_allowed |= provider in self.allowed
-                after_extra |= provider in self.fallback_only
+            entries = [e for e in entries or [] if e not in runners]
+            # fallback-only providers: approved scopes, chat roles with a Cursor primary, last, after Copilot entries only
+            approved_chain = (name in self.fallback_scopes and key not in MODEL_KIND_ROLES
+                              and primary_provider(roles, key) == FALLBACK_PRIMARY)
+            for i, entry in enumerate(entries):
+                before = [e.split("/", 1)[0] for e in entries[:i]]
+                approved = bool(approved_chain and i == len(entries) - 1 and before
+                                and all(p == FALLBACK_SECOND for p in before))
+                self.check(f"retry.fallbackChains.{key}", entry, findings, fallback=approved)
             if runners:
                 findings.append(("INFO", f"retry.fallbackChains.{key}",
                                  f"{len(runners)} third-party search runners (`web/*`) receive search queries"))
@@ -202,8 +214,12 @@ def main():
     ap.add_argument("--allowed", default=os.environ.get("OMP_ALLOWED_PROVIDERS", "github-copilot,cursor"),
                     help="comma-separated provider IDs allowed by policy (env OMP_ALLOWED_PROVIDERS)")
     ap.add_argument("--fallback-only", default=os.environ.get("OMP_FALLBACK_ONLY_PROVIDERS", "anthropic"),
-                    help="comma-separated provider IDs allowed only at the end of a fallback chain, after an allowed "
-                         "provider (env OMP_FALLBACK_ONLY_PROVIDERS; empty to disallow)")
+                    help="comma-separated provider IDs allowed only as the last entry of a chat chain in the "
+                         "--fallback-only-scopes presets, after Copilot entries, when the role's primary is Cursor "
+                         "(env OMP_FALLBACK_ONLY_PROVIDERS; empty to disallow)")
+    ap.add_argument("--fallback-only-scopes", default=os.environ.get("OMP_FALLBACK_ONLY_SCOPES", "fast,balanced,smart"),
+                    help="comma-separated preset names where fallback-only providers may appear "
+                         "(env OMP_FALLBACK_ONLY_SCOPES; `global` is the global config)")
     ap.add_argument("--project", help="also apply this directory's .omp/config.yml layer")
     ap.add_argument("--presets-dir", default=str(PRESETS_DIR),
                     help="directory of preset overlays to audit (default ~/.omp/presets; for example a repo checkout)")
@@ -211,11 +227,13 @@ def main():
     args = ap.parse_args()
     allowed = {p.strip() for p in args.allowed.split(",") if p.strip()}
     fallback_only = frozenset(p.strip() for p in args.fallback_only.split(",") if p.strip()) - allowed
+    fallback_scopes = frozenset(s.strip() for s in args.fallback_only_scopes.split(",") if s.strip())
 
     cwd = args.project or tempfile.mkdtemp(prefix="omp-audit-")
     project_layer = (Path(cwd) / ".omp" / "config.yml").exists()
     print(f"omp: {omp(['--version'], cwd)}")
-    print(f"allowed providers: {sorted(allowed)}" + (f"; fallback-only: {sorted(fallback_only)}" if fallback_only else ""))
+    print(f"allowed providers: {sorted(allowed)}"
+          + (f"; fallback-only: {sorted(fallback_only)} in {sorted(fallback_scopes)}" if fallback_only else ""))
     print("layers: global ~/.omp/agent/config.yml" + (f" + project {cwd}/.omp/config.yml" if project_layer else ""))
 
     catalog = load_catalog(cwd)
@@ -230,12 +248,12 @@ def main():
     if watchdog:
         print(f"advisor roster files (may name other models): {[str(p) for p in watchdog]}")
 
-    auditor = Auditor(allowed, fallback_only)
+    auditor = Auditor(allowed, fallback_only, fallback_scopes)
     total = dict.fromkeys(SEVERITIES, 0)
     base = None
     presets = sorted(Path(args.presets_dir).expanduser().glob("*.yml"))
     for name, overlay in [("global", None)] + [(f"preset:{p.stem}", p) for p in presets]:
-        summary, findings = auditor.scope(cwd, overlay)
+        summary, findings = auditor.scope(cwd, overlay, overlay.stem if overlay else "global")
         print(f"\n## {name}" + (f"  ({overlay})" if overlay else ""))
         if not args.quiet:
             print(json.dumps(summary, indent=2))
