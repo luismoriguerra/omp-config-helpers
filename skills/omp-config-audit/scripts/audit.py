@@ -146,16 +146,17 @@ class Auditor:
                     resolved[role] = sel
                     effective[role] = (sel, split_selector(part.strip())[1] or thinking)
         for key, entries in chains.items():
+            # order is judged on the raw chain: a web runner after the fallback-only entry breaks the Copilot-only tail
+            approved = self.fallback_approved(name, key, roles, entries or [])
             runners = [e for e in entries or [] if e.startswith("web/") and e in self.catalog]
             entries = [e for e in entries or [] if e not in runners]
-            approved = self.fallback_approved(name, key, roles, entries)
             for i, entry in enumerate(entries):
                 self.check(f"retry.fallbackChains.{key}", entry, findings, fallback=approved and i == 0)
             if runners:
                 findings.append(("INFO", f"retry.fallbackChains.{key}",
                                  f"{len(runners)} third-party search runners (`web/*`) receive search queries"))
         # chat roles without their own chain walk the default chain from their own primary (omp expands it per role)
-        default_chain = [e for e in chains.get("default") or [] if not e.startswith("web/")]
+        default_chain = chains.get("default") or []
         reached = sorted({e.split("/", 1)[0] for e in default_chain} & self.fallback_only & self.providers)
         if reached:
             for role in sorted(r for r in roles if r not in chains and r != "default" and r not in MODEL_KIND_ROLES):

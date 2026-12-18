@@ -88,6 +88,15 @@ FALLBACK_ONLY_CASES = [
     ("fast: disabled by the inherited global list", "fast", fo_case(A_C, enable=False), False, False),
 ]
 
+WEB = "web/brave"  # a catalog-known search runner: the audit strips these for its INFO, not for the order check
+
+WEB_TAIL_CASES = [
+    # (name, overlay YAML, warning location that must flag the order); each must also keep the web-runner INFO
+    ("web runner after Copilot", fo_case(A_C + [WEB]), "retry.fallbackChains.default"),
+    ("web runner in a default chain inherited by a Cursor role",
+     fo_case(A_C + [WEB], extra=f"  vision: {C_OPUS}:high\n"), "inherited by `vision`"),
+]
+
 
 def main():
     cwd = tempfile.mkdtemp(prefix="omp-audit-test-")
@@ -153,6 +162,21 @@ def main():
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  fallback-only, {name}: order WARN={got} (want {want}), "
               f"selectable WARN={sel} (want {want_sel}), outside-policy WARN={outside} (want False)")
+
+    if WEB not in audit.load_catalog(cwd, enabled):
+        print(f"FAIL  fallback-only: {WEB} missing from the catalog; update the web runner fixture")
+        return 1
+    for name, yaml, location in WEB_TAIL_CASES:
+        overlay = Path(cwd) / "case.yml"
+        overlay.write_text(yaml)
+        _, findings = extra.scope(cwd, overlay, "fast")
+        got = any(sev == "WARN" and "are allowed only once, as the first fallback" in msg and location in f"{where} {msg}"
+                  for sev, where, msg in findings)
+        info = any(sev == "INFO" and "search runners" in msg for sev, _, msg in findings)
+        ok = got and info
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'}  fallback-only, fast: {name}: order WARN at {location}={got} (want True), "
+              f"web-runner INFO={info} (want True)")
     return 1 if failures else 0
 
 
