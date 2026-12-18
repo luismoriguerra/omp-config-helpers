@@ -17,7 +17,7 @@ LEVELS = {"off", "minimal", "low", "medium", "high", "xhigh", "max", "auto", "in
 MODEL_KIND_ROLES = {"web", "image", "speech", "dictation", "judge"}
 SMALL_WORK_ROLES = ("tiny", "memory", "widget", "commit")
 DRIVER_ROLES = ("default", "plan", "slow")  # main-agent roles the advisor reviews
-FALLBACK_PRIMARY, FALLBACK_SECOND = "cursor", "github-copilot"  # required order before a fallback-only provider
+FALLBACK_PRIMARY, FALLBACK_AFTER = "cursor", "github-copilot"  # required primary and tail around a fallback-only provider
 CHAT_ROLES = ("default", "smol", "slow", "plan", "vision", "commit", "tiny", "task", "advisor", "designer",
               "memory", "widget", "fast", "code-review", "pr-fixes")
 SEVERITIES = ["ERROR", "WARN", "INFO"]
@@ -103,9 +103,7 @@ class Auditor:
         elif model is None and not sel.endswith("/*"):
             findings.append(("ERROR", where, f"`{sel}` is not in the `{provider}` catalog (removed or renamed); run `omp models find`"))
         if provider in self.fallback_only and provider in self.providers and not fallback:
-            findings.append(("WARN", where, f"`{sel}`: `{provider}` is allowed only as the last entry of a "
-                                            f"{sorted(self.fallback_scopes)} chat chain whose primary is "
-                                            f"`{FALLBACK_PRIMARY}`, after `{FALLBACK_SECOND}` entries only"))
+            findings.append(("WARN", where, f"`{sel}`: {self.fallback_rule()}"))
         elif provider not in self.allowed | self.fallback_only and provider in self.providers and provider not in {"web", "local"}:
             findings.append(("WARN", where, f"`{sel}` sends data to `{provider}`, outside allowed {sorted(self.allowed)}"))
         if model and level and level not in {"off", "auto", "inherit"}:
@@ -113,6 +111,20 @@ class Auditor:
             if level not in supported:
                 findings.append(("WARN", where, f"`{value}`: level `{level}` not in supported {supported}; omp clamps it"))
         return sel
+
+    def fallback_rule(self):
+        return (f"fallback-only providers {sorted(self.fallback_only)} are allowed only once, as the first fallback of a "
+                f"{sorted(self.fallback_scopes)} chat chain whose primary is `{FALLBACK_PRIMARY}`, followed by one or "
+                f"more `{FALLBACK_AFTER}` entries only")
+
+    def fallback_approved(self, name, role, roles, entries):
+        """True when a chain's fallback-only entry sits where the policy allows it: `entries[0]`, in an approved scope,
+        on a chat role whose primary is Cursor, followed only by Copilot entries (so it appears exactly once)."""
+        providers = [e.split("/", 1)[0] for e in entries]
+        return (name in self.fallback_scopes and role not in MODEL_KIND_ROLES
+                and primary_provider(roles, role) == FALLBACK_PRIMARY
+                and len(providers) > 1 and providers[0] in self.fallback_only
+                and all(p == FALLBACK_AFTER for p in providers[1:]))
 
     def scope(self, cwd, overlay, name="global"):
         findings = []
@@ -136,17 +148,20 @@ class Auditor:
         for key, entries in chains.items():
             runners = [e for e in entries or [] if e.startswith("web/") and e in self.catalog]
             entries = [e for e in entries or [] if e not in runners]
-            # fallback-only providers: approved scopes, chat roles with a Cursor primary, last, after Copilot entries only
-            approved_chain = (name in self.fallback_scopes and key not in MODEL_KIND_ROLES
-                              and primary_provider(roles, key) == FALLBACK_PRIMARY)
+            approved = self.fallback_approved(name, key, roles, entries)
             for i, entry in enumerate(entries):
-                before = [e.split("/", 1)[0] for e in entries[:i]]
-                approved = bool(approved_chain and i == len(entries) - 1 and before
-                                and all(p == FALLBACK_SECOND for p in before))
-                self.check(f"retry.fallbackChains.{key}", entry, findings, fallback=approved)
+                self.check(f"retry.fallbackChains.{key}", entry, findings, fallback=approved and i == 0)
             if runners:
                 findings.append(("INFO", f"retry.fallbackChains.{key}",
                                  f"{len(runners)} third-party search runners (`web/*`) receive search queries"))
+        # chat roles without their own chain walk the default chain from their own primary (omp expands it per role)
+        default_chain = [e for e in chains.get("default") or [] if not e.startswith("web/")]
+        reached = sorted({e.split("/", 1)[0] for e in default_chain} & self.fallback_only & self.providers)
+        if reached:
+            for role in sorted(r for r in roles if r not in chains and r != "default" and r not in MODEL_KIND_ROLES):
+                if not self.fallback_approved(name, role, roles, default_chain):
+                    findings.append(("WARN", "retry.fallbackChains.default",
+                                     f"inherited by `{role}` (primary `{roles[role]}`): {self.fallback_rule()}"))
 
         default = resolved.get("default")
         if default and effective.get("smol") == effective.get("default"):
@@ -216,9 +231,9 @@ def main():
     ap.add_argument("--allowed", default=os.environ.get("OMP_ALLOWED_PROVIDERS", "github-copilot,cursor"),
                     help="comma-separated provider IDs allowed by policy (env OMP_ALLOWED_PROVIDERS)")
     ap.add_argument("--fallback-only", default=os.environ.get("OMP_FALLBACK_ONLY_PROVIDERS", "anthropic"),
-                    help="comma-separated provider IDs allowed only as the last entry of a chat chain in the "
-                         "--fallback-only-scopes presets, after Copilot entries, when the role's primary is Cursor "
-                         "(env OMP_FALLBACK_ONLY_PROVIDERS; empty to disallow)")
+                    help="comma-separated provider IDs allowed only once, as the first fallback of a chat chain in the "
+                         "--fallback-only-scopes presets, followed by Copilot entries only, when the role's primary is "
+                         "Cursor (env OMP_FALLBACK_ONLY_PROVIDERS; empty to disallow)")
     ap.add_argument("--fallback-only-scopes", default=os.environ.get("OMP_FALLBACK_ONLY_SCOPES", "fast,balanced,smart"),
                     help="comma-separated preset names where fallback-only providers may appear "
                          "(env OMP_FALLBACK_ONLY_SCOPES; `global` is the global config)")

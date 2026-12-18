@@ -7,7 +7,7 @@
 # Haiku retention is provider-specific: GitHub Copilot lists Haiku 5.5 under its ZDR terms, with feature
 # exceptions, while OpenCode Go's Haiku keeps requests for 30 days.
 # Cursor first since 2026-12-17 (to conserve Copilot credits): Sonnet, Opus and the GPT advisor moved from Copilot to
-# the ordinary Cursor tier of the same model, with the Copilot model as fallback. Cursor caps output at 64K where
+# the ordinary Cursor tier of the same model, with the Copilot model as the last fallback. Cursor caps output at 64K where
 # Copilot allows 128K, and its gpt-6.2-sol-1m is 1M context (Copilot 1.05M). Not raced or benchmarked on Cursor.
 modelRoles:
   default: cursor/claude-sonnet-5-5-1m:medium
@@ -42,17 +42,18 @@ advisor:
 prewalk:
   enabled: true
 
-# Same-class fallbacks; advisor stays GPT so review remains independent of the Claude main model.
+# Same-class fallbacks; on Copilot the advisor stays GPT so review remains independent of the Claude main model.
 # Maps deep-merge: only these chains replace the global ones.
 # The utility roles fall back to Sonnet 5.5 :low: it steps up a class on failure, but keeps the 1M context
 # (the 1M variant lists at the same rates as non-1M).
-# The Cursor roles fall back to the same model on Copilot at the same effort. Until 2026-12-17 the advisor fell back to
+# The Cursor roles fall back to the same model on Copilot at the same effort, last. Until 2026-12-17 the advisor fell back to
 # Cursor gpt-5.6-sol-1m (4/20); Copilot gpt-6.2-sol lists at 2/10, Cursor's gpt-6.2-sol-1m at 0/0 (unpriced, catalog 2026-12-17).
 # plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :max).
-# Every chain ends with Claude on Anthropic (intended for the Claude Enterprise login) at the same effort; Anthropic's
-# Claude 5.5 selectors are 1M context, 128K output, low..max. Anthropic serves no GPT, so the advisor's last resort
-# is Claude Opus 5 :medium (1M, 128K, low..max): the same family, but a different model from the Sonnet 5.5 driver
-# and the Opus 5.5 planner, so no failover puts the reviewer on the model it reviews.
+# Every chain's first fallback is Claude on Anthropic (intended for the Claude Enterprise login) at the same effort, ahead
+# of Copilot (owner's order since 2026-12-18; until then Anthropic came last). Anthropic's Claude 5.5 selectors are
+# 1M context, 128K output, low..max. Anthropic serves no GPT, so the advisor's first fallback is Claude Opus 5 :medium
+# (1M, 128K, low..max): the same family as the driver, but a different model from the Sonnet 5.5 driver and the
+# Opus 5.5 planner, so no failover puts the reviewer on the model it reviews.
 # Prewalk is unchanged: after the handoff, smol (Ember) falls back to Sonnet.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
@@ -65,17 +66,17 @@ disabledProviders:
 
 retry:
   fallbackChains:
-    default: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
-    plan: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
-    slow: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
-    advisor: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-opus-5:medium]
-    code-review: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
-    pr-fixes: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
-    vision: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
-    task: [github-copilot/claude-sonnet-5.5-1m, anthropic/claude-sonnet-5-5]
-    designer: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
-    smol: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
-    fast: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
-    memory: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
-    widget: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
-    commit: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
+    default: [anthropic/claude-sonnet-5-5:medium, github-copilot/claude-sonnet-5.5-1m:medium]
+    plan: [anthropic/claude-opus-5-5:high, github-copilot/claude-opus-5.5-1m:high]
+    slow: [anthropic/claude-opus-5-5:high, github-copilot/claude-opus-5.5-1m:high]
+    advisor: [anthropic/claude-opus-5:medium, github-copilot/gpt-6.2-sol:medium]
+    code-review: [anthropic/claude-opus-5-5:high, github-copilot/claude-opus-5.5-1m:high]
+    pr-fixes: [anthropic/claude-sonnet-5-5:medium, github-copilot/claude-sonnet-5.5-1m:medium]
+    vision: [anthropic/claude-sonnet-5-5:medium, github-copilot/claude-sonnet-5.5-1m:medium]
+    task: [anthropic/claude-sonnet-5-5, github-copilot/claude-sonnet-5.5-1m]
+    designer: [anthropic/claude-sonnet-5-5:medium, github-copilot/claude-sonnet-5.5-1m:medium]
+    smol: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
+    fast: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
+    memory: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
+    widget: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
+    commit: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
