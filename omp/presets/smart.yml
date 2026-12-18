@@ -1,11 +1,15 @@
 # High intelligence code: Opus 5.5 1M :high as main model; the same Opus 5.5 1M at :xhigh for slow and planning work;
-# non-blocking GPT-6.2-sol :high advisor (since 2026-12-17).
-# Cursor first since 2026-12-17 (to conserve Copilot credits): every chat role runs on Cursor (ordinary tier), with the
-# Copilot model it replaced as the first fallback. Cursor caps output at 64K where Copilot allows 128K, and its GPT-6.2
-# selectors are 1M context (Copilot 1.05M). Not raced or benchmarked on Cursor.
-# 2026-12-17: slow/plan moved off Fable 5.2 and the advisor off GPT-6.3-astra-1m, both kept out of automatic routing
-# (neither is in the Copilot catalog on 2026-12-17). The plan/slow Copilot GPT-6.2-astra last hop, also missing from that
-# catalog, became GPT-6.2-sol :high. This combination was not raced or benchmarked.
+# non-blocking Cursor GPT-6.3 Astra 1M :high advisor and Astra :xhigh review roles; Sonnet 5.5 1M :high for subagents.
+# Cursor first since 2026-12-17 (to conserve Copilot credits): every chat role runs on Cursor (ordinary tier). The Claude
+# roles fall back to the Copilot model they replaced. The Astra roles have no Copilot Astra peer (Copilot lists no
+# GPT-6.3 or GPT-6.2 Astra on 2026-12-17), so they fall back to Copilot GPT-6.2 Sol. Cursor caps output at 64K where
+# Copilot allows 128K. Cursor lists gpt-6.3-astra-1m at 0/0 (unpriced), so its cost is unknown.
+# 2026-12-17 (later the same day): advisor cursor/gpt-6.2-sol-1m:high -> cursor/gpt-6.3-astra-1m:high, code-review and
+# pr-fixes cursor/gpt-6.2-sol-1m:max -> cursor/gpt-6.3-astra-1m:xhigh (ordinary tier, not -fast), task (previously unset)
+# -> Sonnet 5.5 1M :high. Owner's choice; not raced or benchmarked, no speed, quality or cost claim.
+# Earlier on 2026-12-17: slow/plan moved off Fable 5.2 and the advisor off Copilot GPT-6.3-astra-1m, both kept out of
+# automatic routing (neither is in the Copilot catalog on 2026-12-17). The plan/slow Copilot GPT-6.2-astra last hop,
+# also missing from that catalog, became GPT-6.2-sol :high.
 # [2026-12-15, dated history] full-preset race (advisor on, RPC mode, 2 tasks x 2 runs, hidden tests 62 and 48, all runs 100%):
 # D (Opus :high, GPT-6.3-astra-1m advisor, adopted that day) vs B, the same preset with a GPT-6.2-astra advisor:
 # 220/220 hidden tests each; median wall 82.8 s vs 91.0 s, but D was faster in only 1/4 matched pairs; estimated
@@ -14,7 +18,8 @@
 # D is the owner's pick of the latest advisor at higher cost, not a proven speed or quality win over B.
 # B beat the old Opus :xhigh + syncBacklog "1" in 4/4 pairs (median -104 s, about -$0.26 per run).
 # Opus :high alone beat :xhigh in 8/8 pairs; syncBacklog "off" alone was faster in only 3/4.
-# Opus :high with syncBacklog "1" was not raced. Neither race had a GPT-6.2-sol advisor or Opus on slow/plan.
+# Opus :high with syncBacklog "1" was not raced. That race ran on Copilot, without Opus on slow/plan or Astra on the
+# review roles, and without a task role.
 # Independent advisor, no downgrade handoff. Slower and costlier per turn.
 modelRoles:
   default: cursor/claude-opus-5-5-1m:high
@@ -23,12 +28,13 @@ modelRoles:
   plan: cursor/claude-opus-5-5-1m:xhigh
   smol: cursor/claude-sonnet-5-5-1m:medium
   fast: cursor/claude-sonnet-5-5-1m:low
-  code-review: cursor/gpt-6.2-sol-1m:max
-  pr-fixes: cursor/gpt-6.2-sol-1m:max
-  # different model family from the Opus driver and planner, so the review is a real second opinion.
-  # Cursor gpt-6.2-sol-1m: 1M context, 64K output, listed 0/0 (unpriced) in the 2026-12-17 catalog; Copilot gpt-6.2-sol
-  # (1.05M, 128K, 2/10) is its fallback. Same model as code-review/pr-fixes (at :max).
-  advisor: cursor/gpt-6.2-sol-1m:high
+  # Subagents that name no model of their own; an agent that sets its own model or role alias keeps it.
+  task: cursor/claude-sonnet-5-5-1m:high
+  # Different model family from the Opus driver and planner, so review and advice are a second opinion.
+  # Cursor gpt-6.3-astra-1m: 1M context, 64K output, low..max, listed 0/0 (unpriced) in the 2026-12-17 catalog.
+  code-review: cursor/gpt-6.3-astra-1m:xhigh
+  pr-fixes: cursor/gpt-6.3-astra-1m:xhigh
+  advisor: cursor/gpt-6.3-astra-1m:high
   # Ember 1.1 on Cursor instead of the global Haiku 5.5 for commit messages: 6/6 vs 6/6 in a 2026-12-15 A/B
   # through `omp commit --dry-run`. memory and widget stay on Haiku.
   commit: cursor/muse-ember-1.1-1m:low
@@ -49,9 +55,12 @@ prewalk:
 # walks into the same family again on Copilot) or an outage of both Opus routes.
 # On that last hop the driver runs GPT-6.2-sol :high, the advisor's own fallback model and effort, so the
 # review can be the same model reviewing itself until the chain reverts. Static choice: not seen failing over.
+# The Astra roles fall back to Copilot GPT-6.2 Sol (no Copilot Astra), so the advisor stays GPT, a different family
+# from the Opus driver; the review roles keep their earlier :max Sol fallback (one effort above their :xhigh primary).
+# task has its own chain: without it, it would inherit default's Opus-then-Sol chain.
 # Maps deep-merge: only these chains replace the global ones.
-# List prices per 1M tokens (in/out, catalog 2026-12-17): Opus 4/20 on both; Copilot GPT-6.2-sol 2/10; Cursor GPT-6.2
-# selectors 0/0 (unpriced). List rates do not guarantee equal bills across providers.
+# List prices per 1M tokens (in/out, catalog 2026-12-17): Opus 4/20 on both; Sonnet 2/10 on both; Copilot GPT-6.2-sol
+# 2/10; Cursor GPT-6.x selectors 0/0 (unpriced). List rates do not guarantee equal bills across providers.
 # Until 2026-12-17 the GPT roles fell back to Cursor gpt-5.6-sol-1m (4/20); the Copilot GPT-6.2 peer replaces it.
 retry:
   fallbackChains:
@@ -62,6 +71,7 @@ retry:
     advisor: [github-copilot/gpt-6.2-sol:high]
     smol: [github-copilot/claude-sonnet-5.5-1m:medium]
     fast: [github-copilot/claude-sonnet-5.5-1m:low]
+    task: [github-copilot/claude-sonnet-5.5-1m:high]
     code-review: [github-copilot/gpt-6.2-sol:max]
     pr-fixes: [github-copilot/gpt-6.2-sol:max]
     # Same as balanced: Ember steps up to Sonnet 5.5 1M :low on failure.
