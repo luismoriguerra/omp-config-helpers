@@ -3,7 +3,7 @@
 # Cursor first since 2026-12-17 (to conserve Copilot credits): every chat role here, and every one inherited from the
 # global config except the local tiny, runs on Cursor with its Copilot peer as fallback. The advisor and smol/fast moved
 # from Copilot to the ordinary Cursor tier of the same model; Cursor caps output at 64K where Copilot allows 128K.
-# The 2026-12-15 race below ran the advisor on Copilot. Every chain ends with Claude on Anthropic (below; live since 2026-12-18).
+# The 2026-12-15 race below ran the advisor on Copilot. Every chain ends with Claude on Anthropic (below; configured since 2026-12-18).
 # Goal: quality close to smart, with a default model faster than balanced's; cost is not a constraint.
 # Picks come from a real-task race of DEFAULT MODELS ONLY on 2026-11-18 (`--model` over the global config, not full presets;
 # 2 runs each; spec-only task graded by 15 hidden tests; all configs passed 15/15). Balanced's prewalk-to-Haiku was not exercised.
@@ -39,6 +39,13 @@ modelRoles:
   fast: cursor/claude-sonnet-5-5-1m:low
   code-review: "@default"
   pr-fixes: "@default"
+  # Pinned 2026-12-18 to the route they took while unset, so enabling anthropic here cannot change them: image
+  # questions tried @vision, then @default (image-capable), and subagents with no model of their own ran on the
+  # session's active model, normally default. task has no effort suffix, so the task agent keeps its own (auto) effort.
+  # omp 19.8.2 has no designer consumer; it is pinned like vision, as in the single-family presets.
+  vision: cursor/gpt-6.3-astra-1m-fast:medium
+  task: cursor/gpt-6.3-astra-1m-fast
+  designer: cursor/gpt-6.3-astra-1m-fast:medium
   # Claude, a different family from the GPT default, so review of default's work is a second opinion.
   # Cursor since 2026-12-17 (Copilot in the 2026-12-15 race); Copilot Opus is the fallback.
   advisor: cursor/claude-opus-5-5-1m:medium
@@ -73,9 +80,9 @@ prewalk:
 # Static choices: no chain here was benchmarked or seen failing over. Maps deep-merge: only these chains replace the global ones.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
-# Live since 2026-12-18; the owner verified the route locally. omp cannot pin which Anthropic credential or billing
-# route serves these entries (stored OAuth accounts rotate, and a login API key, ANTHROPIC_API_KEY or --api-key also
-# qualify), so billing to the Enterprise seat is unverified: check the Claude usage page.
+# Configured since 2026-12-18; the owner tested direct Anthropic responses separately. End-to-end failover into these
+# entries, which Anthropic credential serves them (stored OAuth accounts rotate, and a login API key, ANTHROPIC_API_KEY
+# or --api-key also qualify) and Enterprise billing are unverified: check the Claude usage page.
 disabledProviders:
   - opencode-zen
   - google-antigravity
@@ -89,6 +96,10 @@ retry:
     # code-review/pr-fixes follow @default; the same chain keeps them off the Opus advisor's model
     code-review: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
     pr-fixes: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
+    # vision, task and designer follow default's model, so they take default's chain (task without effort suffixes)
+    vision: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
+    task: [github-copilot/gpt-6.2-sol, anthropic/claude-sonnet-5-5]
+    designer: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
     # same model, 1M context, on Copilot, then Anthropic
     smol: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
     fast: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
