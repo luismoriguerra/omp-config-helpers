@@ -50,26 +50,51 @@ PLAN_CASES = [
 ENABLE = "disabledProviders: [opencode-zen, google-antigravity]\n"
 
 
-def fo_case(chain, primary=f"{C_SONNET}:medium", enable=True):
-    return (f"{ENABLE if enable else ''}modelRoles:\n  default: {primary}\n"
-            f"retry:\n  fallbackChains:\n    default: [{', '.join(chain)}]\n")
+def fo_case(chain, primary=f"{C_SONNET}:medium", enable=True, role="default", extra=""):
+    return (f"{ENABLE if enable else ''}modelRoles:\n  {role}: {primary}\n{extra}"
+            f"retry:\n  fallbackChains:\n    {role}: [{', '.join(chain)}]\n")
 
+
+A_C = [f"{A_SONNET}:medium", f"{SONNET}:medium"]  # approved shape: Anthropic first, then Copilot
 
 FALLBACK_ONLY_CASES = [
     # (name, scope, overlay YAML, expect a fallback-only WARN, expect the scope "selectable" WARN)
-    ("fast: Cursor primary, Copilot, then last", "fast", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium"]), False, True),
-    ("smart: Cursor primary, two Copilot entries, then last", "smart",
-     fo_case([f"{SONNET}:medium", f"{HAIKU}:medium", f"{A_SONNET}:medium"]), False, True),
-    ("fast: Cursor fallback before Copilot", "fast",
-     fo_case([f"{C_OPUS}:medium", f"{SONNET}:medium", f"{A_SONNET}:medium"]), True, True),
-    ("fast: first in chain", "fast", fo_case([f"{A_SONNET}:medium", f"{SONNET}:medium"]), True, True),
-    ("fast: only entry", "fast", fo_case([f"{A_SONNET}:medium"]), True, True),
-    ("fast: not last", "fast", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium", f"{HAIKU}:medium"]), True, True),
+    ("fast: Cursor primary, Anthropic first, then Copilot", "fast", fo_case(A_C), False, True),
+    ("balanced: Cursor primary, Anthropic first, then Copilot", "balanced", fo_case(A_C), False, True),
+    ("smart: Anthropic first, then two Copilot hops", "smart",
+     fo_case([f"{A_SONNET}:medium", f"{SONNET}:medium", f"{HAIKU}:medium"]), False, True),
+    ("fast: wrong order, Copilot then Anthropic", "fast", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium"]), True, True),
+    ("fast: Anthropic between Copilot hops", "fast",
+     fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium", f"{HAIKU}:medium"]), True, True),
+    ("fast: missing Copilot, only entry", "fast", fo_case([f"{A_SONNET}:medium"]), True, True),
+    ("fast: duplicate Anthropic after Copilot", "fast",
+     fo_case([f"{A_SONNET}:medium", f"{SONNET}:medium", f"{A_SONNET}:low"]), True, True),
+    ("fast: duplicate Anthropic first", "fast",
+     fo_case([f"{A_SONNET}:medium", f"{A_SONNET}:low", f"{SONNET}:medium"]), True, True),
+    ("fast: mixed tail, Cursor after Copilot", "fast", fo_case(A_C + [f"{C_OPUS}:medium"]), True, True),
+    ("fast: mixed tail, Cursor before Copilot", "fast",
+     fo_case([f"{A_SONNET}:medium", f"{C_OPUS}:medium", f"{SONNET}:medium"]), True, True),
+    ("fast: Cursor fallback before Anthropic", "fast", fo_case([f"{C_OPUS}:medium"] + A_C), True, True),
     ("fast: role primary", "fast", fo_case([f"{SONNET}:medium"], primary=f"{A_SONNET}:medium"), True, True),
-    ("fast: Copilot primary", "fast", fo_case([f"{HAIKU}:medium", f"{A_SONNET}:medium"], primary=f"{SONNET}:medium"), True, True),
-    ("openai: unaffected scope", "openai", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium"]), True, True),
-    ("global: unaffected scope", "global", fo_case([f"{SONNET}:medium", f"{A_SONNET}:medium"]), True, True),
-    ("fast: disabled by the inherited global list", "fast", fo_case([f"{SONNET}:medium"], enable=False), False, False),
+    ("fast: Copilot primary", "fast", fo_case(A_C, primary=f"{HAIKU}:medium"), True, True),
+    ("fast: non-chat chain", "fast", fo_case(A_C, role="image"), True, True),
+    ("openai: unaffected scope", "openai", fo_case(A_C), True, True),
+    ("global: unaffected scope", "global", fo_case(A_C), True, True),
+    ("fast: inherited by a Cursor role", "fast", fo_case(A_C, extra=f"  vision: {C_OPUS}:high\n"), False, True),
+    ("fast: inherited by a Copilot role", "fast", fo_case(A_C, extra=f"  vision: {HAIKU}:low\n"), True, True),
+    ("fast: explicit empty chain stops inheritance", "fast",
+     fo_case(A_C, extra=f"  vision: {HAIKU}:low\n").replace("fallbackChains:\n", "fallbackChains:\n    vision: []\n"),
+     False, True),
+    ("fast: disabled by the inherited global list", "fast", fo_case(A_C, enable=False), False, False),
+]
+
+WEB = "web/brave"  # a catalog-known search runner: the audit strips these for its INFO, not for the order check
+
+WEB_TAIL_CASES = [
+    # (name, overlay YAML, warning location that must flag the order); each must also keep the web-runner INFO
+    ("web runner after Copilot", fo_case(A_C + [WEB]), "retry.fallbackChains.default"),
+    ("web runner in a default chain inherited by a Cursor role",
+     fo_case(A_C + [WEB], extra=f"  vision: {C_OPUS}:high\n"), "inherited by `vision`"),
 ]
 
 
@@ -130,14 +155,28 @@ def main():
         overlay = Path(cwd) / "case.yml"
         overlay.write_text(yaml)
         _, findings = extra.scope(cwd, overlay, scope)
-        got = any(sev == "WARN" and where != "disabledProviders" and "anthropic" in msg
-                  and ("fallback" in msg or "last" in msg) for sev, where, msg in findings)
+        got = any(sev == "WARN" and "are allowed only once, as the first fallback" in msg for sev, _, msg in findings)
         sel = any(sev == "WARN" and where == "disabledProviders" and "anthropic" in msg for sev, where, msg in findings)
         outside = any("outside allowed" in msg and "anthropic" in msg for _, _, msg in findings)
         ok = got == want and sel == want_sel and not outside
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  fallback-only, {name}: order WARN={got} (want {want}), "
               f"selectable WARN={sel} (want {want_sel}), outside-policy WARN={outside} (want False)")
+
+    if WEB not in audit.load_catalog(cwd, enabled):
+        print(f"FAIL  fallback-only: {WEB} missing from the catalog; update the web runner fixture")
+        return 1
+    for name, yaml, location in WEB_TAIL_CASES:
+        overlay = Path(cwd) / "case.yml"
+        overlay.write_text(yaml)
+        _, findings = extra.scope(cwd, overlay, "fast")
+        got = any(sev == "WARN" and "are allowed only once, as the first fallback" in msg and location in f"{where} {msg}"
+                  for sev, where, msg in findings)
+        info = any(sev == "INFO" and "search runners" in msg for sev, _, msg in findings)
+        ok = got and info
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'}  fallback-only, fast: {name}: order WARN at {location}={got} (want True), "
+              f"web-runner INFO={info} (want True)")
     return 1 if failures else 0
 
 
