@@ -5,7 +5,9 @@
   catalog_diff.py --refresh     # run `omp models refresh` first (network)
   catalog_diff.py --save        # after showing the diff, store the current catalog as the new snapshot
 
-First run (no snapshot) saves a baseline and exits.
+First run (no snapshot) saves a baseline and exits. The snapshot is written only when the current catalog includes
+every baseline provider (Copilot and Cursor) and every provider the old snapshot holds, so a partial or one-provider
+read never replaces the baseline.
 """
 import argparse
 import json
@@ -20,6 +22,16 @@ from pathlib import Path
 SNAPSHOT = Path.home() / ".omp" / "presets" / "catalog-snapshot.json"
 CONFIG_FILES = [Path.home() / ".omp" / "agent" / "config.yml", *sorted((Path.home() / ".omp" / "presets").glob("*.yml"))]
 FIELDS = ("contextWindow", "maxTokens", "thinking", "input", "cost")
+BASELINE_PROVIDERS = frozenset({"github-copilot", "cursor"})
+
+
+def providers(models):
+    return {sel.split("/", 1)[0] for sel in models}
+
+
+def missing_for_write(now, old_models=()):
+    """Providers a snapshot written from `now` would lack: the baseline ones plus any the old snapshot holds."""
+    return sorted((BASELINE_PROVIDERS | providers(old_models)) - providers(now))
 
 
 def omp(*args):
@@ -81,13 +93,20 @@ def main():
     print(f"omp {omp('--version').strip()}; providers {sorted(allowed)}; {len(now)} models now")
 
     if not SNAPSHOT.exists():
+        missing = missing_for_write(now)
+        if missing:
+            print(f"no snapshot yet, and the current catalog lacks {missing}; no baseline saved")
+            return 0
         SNAPSHOT.write_text(json.dumps({"taken": datetime.now(timezone.utc).isoformat(), "models": now}, indent=1))
         print(f"no snapshot yet; saved baseline to {SNAPSHOT}")
         return 0
 
     old_doc = json.loads(SNAPSHOT.read_text())
-    old = old_doc["models"]
-    print(f"snapshot from {old_doc['taken']}: {len(old)} models")
+    missing = missing_for_write(now, old_doc["models"])
+    if args.save and missing:
+        sys.exit(f"refusing --save: the current catalog lacks {missing}, so the snapshot would lose them")
+    old = {sel: m for sel, m in old_doc["models"].items() if sel.split("/", 1)[0] in allowed}
+    print(f"snapshot from {old_doc['taken']}: {len(old)} models for these providers")
 
     added = sorted(set(now) - set(old))
     removed = sorted(set(old) - set(now))
