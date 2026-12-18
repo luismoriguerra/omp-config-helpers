@@ -48,7 +48,7 @@ python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py
 | Thinking suffix not supported by the model (omp clamps it) | WARN |
 | `smol` same model **and** thinking level as `default` (a suffix-less role uses `defaultThinkingLevel`) | WARN |
 | `advisor` same model as `default`, or unset while the advisor is enabled | WARN |
-| Advisor enabled and its first fallback is the same model as `default`'s first fallback (an advisor without its own chain inherits `default`'s) | WARN |
+| Advisor enabled and its first entry on some provider is the same model (any effort) as the first entry on that provider in the `default`, `plan` or `slow` chain (an advisor or role without its own chain inherits `default`'s) | WARN |
 | `fast` role at `xhigh` or `max` | WARN |
 | `retry.fallbackChains.default` silently catching roles without their own chain | WARN |
 | `tiny`, `memory`, `widget` or `commit` unset (auto-resolve) | INFO |

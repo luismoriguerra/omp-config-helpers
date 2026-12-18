@@ -63,11 +63,12 @@ prewalk:
 # Cursor primary, then Copilot, then Claude on Anthropic at the role's effort (intended for the Claude Enterprise login).
 # Driver and advisor keep different families through the Copilot step:
 # default GPT (Cursor) or GPT-6.2-sol (Copilot) against advisor Opus (Cursor) or Opus (Copilot).
-# Anthropic serves Claude only, so default's last resort changes family to Sonnet 5.5, not Opus: the advisor's
-# own last entry is Opus, so the two never land on one model (Claude reviewing Claude at that point).
+# Anthropic serves Claude only, so default's last resort changes family to Sonnet 5.5, and the advisor's is
+# Claude Opus 5 (1M, 128K, low..max), a different model from default's Sonnet 5.5 and plan/slow's Opus 5.5:
+# the reviewer never lands on the model it reviews there (Claude reviewing Claude at that point).
 # Without these, default would inherit the global Opus chain and the advisor the global GPT chain.
 # plan/slow are the exception: Opus driver and Opus advisor are one family. In a Cursor outage both land on
-# github-copilot/claude-opus-5.5-1m, plan/slow at :high and the advisor at :medium; on Anthropic, on claude-opus-5-5.
+# github-copilot/claude-opus-5.5-1m, plan/slow at :high and the advisor at :medium (unchanged from the two-level chains).
 # Anthropic's Claude 5.5 selectors are 1M context, 128K output, low..max; no -fast tier, so plan/slow lose it there.
 # Static choices: no chain here was benchmarked or seen failing over. Maps deep-merge: only these chains replace the global ones.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
@@ -83,7 +84,7 @@ retry:
     default: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
     plan: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
     slow: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
-    advisor: [github-copilot/claude-opus-5.5-1m:medium, anthropic/claude-opus-5-5:medium]
+    advisor: [github-copilot/claude-opus-5.5-1m:medium, anthropic/claude-opus-5:medium]
     # code-review/pr-fixes follow @default; the same chain keeps them off the Opus advisor's model
     code-review: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]
     pr-fixes: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-sonnet-5-5:medium]

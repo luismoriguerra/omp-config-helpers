@@ -16,6 +16,7 @@ from pathlib import Path
 LEVELS = {"off", "minimal", "low", "medium", "high", "xhigh", "max", "auto", "inherit"}
 MODEL_KIND_ROLES = {"web", "image", "speech", "dictation", "judge"}
 SMALL_WORK_ROLES = ("tiny", "memory", "widget", "commit")
+DRIVER_ROLES = ("default", "plan", "slow")  # main-agent roles the advisor reviews
 CHAT_ROLES = ("default", "smol", "slow", "plan", "vision", "commit", "tiny", "task", "advisor", "designer",
               "memory", "widget", "fast", "code-review", "pr-fixes")
 SEVERITIES = ["ERROR", "WARN", "INFO"]
@@ -48,6 +49,15 @@ def split_selector(value):
     if sep and str(tail) in LEVELS:
         return head, tail
     return value, None
+
+
+def first_per_provider(chain):
+    """Bare selector of each provider's first entry in a fallback chain: where the chain lands once earlier providers fail."""
+    first = {}
+    for entry in chain or []:
+        sel = split_selector(entry)[0]
+        first.setdefault(sel.split("/", 1)[0], sel)
+    return first
 
 
 def load_catalog(cwd, overlay=None):
@@ -137,15 +147,16 @@ class Auditor:
                              f"or after a handoff switch back with /switch"))
         if adv_enabled is True and default and resolved.get("advisor") == default:
             findings.append(("WARN", "modelRoles.advisor", "same model as default: the reviewer shares the main agent's blind spots"))
-        if adv_enabled is True and chains.get("default"):
-            # an advisor without its own chain inherits the default chain
-            adv_chain = chains.get("advisor", chains["default"])
-            d_head = split_selector(chains["default"][0])[0]
-            a_head = split_selector(adv_chain[0])[0] if adv_chain else None
-            if a_head == d_head:
-                findings.append(("WARN", "retry.fallbackChains.advisor",
-                                 f"first fallback `{d_head}` is the same model as default's: during a primary-provider "
-                                 f"outage the reviewer is the main agent's own model"))
+        if adv_enabled is True:
+            # roles without their own chain inherit the default chain; effort suffixes do not make two entries independent
+            adv = first_per_provider(chains.get("advisor", chains.get("default")))
+            for role in DRIVER_ROLES:
+                drv = first_per_provider(chains.get(role, chains.get("default")))
+                shared = sorted(sel for provider, sel in adv.items() if drv.get(provider) == sel)
+                if shared:
+                    findings.append(("WARN", "retry.fallbackChains.advisor",
+                                     f"`{', '.join(shared)}` is also {role}'s fallback on that provider: when the providers "
+                                     f"before it fail, the reviewer is the {role} model's own model"))
         if adv_enabled is True and "advisor" not in roles:
             findings.append(("WARN", "modelRoles.advisor", "unset: omp auto-picks a separate strong model from any authenticated provider"))
         if adv_enabled is True and str(adv_backlog) not in ("off", "None"):

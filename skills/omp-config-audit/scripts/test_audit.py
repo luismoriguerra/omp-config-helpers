@@ -40,6 +40,12 @@ ADVISOR_CASES = [
     ("advisor has no fallback", True, f"[{C_SONNET}:medium]", "[]", False),
 ]
 
+PLAN_CASES = [
+    # (name, plan chain, advisor chain, expect WARN on retry.fallbackChains.advisor); default and slow keep the global chains
+    ("plan shares the advisor's Copilot step, other effort", f"[{C_SONNET}:high, {SONNET}:high]", f"[{C_OPUS}:low, {SONNET}:low]", True),
+    ("same model behind a different first Copilot entry", f"[{HAIKU}:low, {SONNET}:low]", f"[{SONNET}:low]", False),
+]
+
 # The global list disables anthropic; these overlays re-enable it for their scope only, as the presets do.
 ENABLE = "disabledProviders: [opencode-zen, google-antigravity]\n"
 FALLBACK_ONLY_CASES = [
@@ -87,6 +93,19 @@ def main():
         ok = got == want
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  advisor fallback, {name}: WARN={got} (want {want})")
+
+    for name, p_chain, a_chain, want in PLAN_CASES:
+        overlay = Path(cwd) / "case.yml"
+        overlay.write_text(
+            f"modelRoles:\n  default: {SONNET}:medium\n  advisor: {HAIKU}:low\n"
+            f"advisor:\n  enabled: true\n"
+            f"retry:\n  fallbackChains:\n    plan: {p_chain}\n    advisor: {a_chain}\n"
+        )
+        _, findings = auditor.scope(cwd, overlay)
+        got = any(sev == "WARN" and where == "retry.fallbackChains.advisor" for sev, where, _ in findings)
+        ok = got == want
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'}  advisor vs plan fallback, {name}: WARN={got} (want {want})")
 
     enabled = Path(cwd) / "enable.yml"
     enabled.write_text(ENABLE)

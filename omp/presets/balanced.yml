@@ -43,8 +43,9 @@ prewalk:
 # plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :max).
 # Every chain ends with Claude on Anthropic (intended for the Claude Enterprise login) at the same effort; Anthropic's
 # Claude 5.5 selectors are 1M context, 128K output, low..max. Anthropic serves no GPT, so the advisor's last resort
-# is Opus 5.5 :medium: a different model from the Sonnet driver, but the same family, and in plan mode and slow
-# work the planner's own model. Prewalk is unchanged: after the handoff, smol (Ember) falls back to Sonnet.
+# is Claude Opus 5 :medium (1M, 128K, low..max): the same family, but a different model from the Sonnet 5.5 driver
+# and the Opus 5.5 planner, so no failover puts the reviewer on the model it reviews.
+# Prewalk is unchanged: after the handoff, smol (Ember) falls back to Sonnet.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
 # Not live: omp cannot limit which Anthropic credential or billing route serves these entries (stored OAuth accounts
@@ -58,7 +59,7 @@ retry:
     default: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
     plan: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
     slow: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
-    advisor: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-opus-5-5:medium]
+    advisor: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-opus-5:medium]
     code-review: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
     pr-fixes: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
     smol: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
