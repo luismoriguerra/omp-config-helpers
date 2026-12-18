@@ -21,6 +21,14 @@ modelRoles:
   widget: cursor/muse-ember-1.1-1m:low
   commit: cursor/muse-ember-1.1-1m:low
   advisor: cursor/gpt-6.2-sol-1m:medium
+  # Pinned 2026-12-18 to the route they took while unset, so enabling anthropic here cannot change them: image
+  # questions tried @vision, then @default (image-capable), and subagents with no model of their own ran on the
+  # session's active model, normally default (Ember after a prewalk handoff; the pin keeps them on Sonnet). task has
+  # no effort suffix, so the task agent keeps its own (auto) effort. omp 19.8.2 has no designer consumer; it is
+  # pinned like vision, as in the single-family presets.
+  vision: cursor/claude-sonnet-5-5-1m:medium
+  task: cursor/claude-sonnet-5-5-1m
+  designer: cursor/claude-sonnet-5-5-1m:medium
 
 defaultThinkingLevel: medium
 
@@ -48,9 +56,9 @@ prewalk:
 # Prewalk is unchanged: after the handoff, smol (Ember) falls back to Sonnet.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
-# Live since 2026-12-18; the owner verified the route locally. omp cannot pin which Anthropic credential or billing
-# route serves these entries (stored OAuth accounts rotate, and a login API key, ANTHROPIC_API_KEY or --api-key also
-# qualify), so billing to the Enterprise seat is unverified: check the Claude usage page.
+# Configured since 2026-12-18; the owner tested direct Anthropic responses separately. End-to-end failover into these
+# entries, which Anthropic credential serves them (stored OAuth accounts rotate, and a login API key, ANTHROPIC_API_KEY
+# or --api-key also qualify) and Enterprise billing are unverified: check the Claude usage page.
 disabledProviders:
   - opencode-zen
   - google-antigravity
@@ -63,6 +71,9 @@ retry:
     advisor: [github-copilot/gpt-6.2-sol:medium, anthropic/claude-opus-5:medium]
     code-review: [github-copilot/claude-opus-5.5-1m:high, anthropic/claude-opus-5-5:high]
     pr-fixes: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
+    vision: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
+    task: [github-copilot/claude-sonnet-5.5-1m, anthropic/claude-sonnet-5-5]
+    designer: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
     smol: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
     fast: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
     memory: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]

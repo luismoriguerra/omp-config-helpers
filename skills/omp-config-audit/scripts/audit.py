@@ -188,9 +188,11 @@ class Auditor:
             findings.append(("INFO", "disabledProviders", "empty: roles are preferences only; no provider boundary is enforced"))
         for provider in sorted(self.providers & self.fallback_only):
             unset = [r for r in CHAT_ROLES if r not in roles]
+            reach = (f"unset roles {unset} can auto-resolve to it" if unset
+                     else "every chat role is pinned, but chains and image-question fallbacks can still reach it")
             findings.append(("WARN", "disabledProviders",
-                             f"fallback-only `{provider}` is selectable in this scope: unset roles {unset} can auto-resolve "
-                             f"to it, and omp picks whichever stored `{provider}` credential ranks first"))
+                             f"fallback-only `{provider}` is selectable in this scope: {reach}, and omp picks whichever "
+                             f"stored `{provider}` credential ranks first"))
 
         summary = {
             "modelRoles": roles,

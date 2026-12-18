@@ -30,6 +30,11 @@ modelRoles:
   fast: cursor/claude-sonnet-5-5-1m:low
   # Subagents that name no model of their own; an agent that sets its own model or role alias keeps it.
   task: cursor/claude-sonnet-5-5-1m:high
+  # Pinned 2026-12-18 to the route vision took while unset (image questions tried @vision, then the image-capable
+  # @default), so enabling anthropic here cannot change it. omp 19.8.2 has no designer consumer; it is pinned like
+  # vision, as in the single-family presets.
+  vision: cursor/claude-opus-5-5-1m:high
+  designer: cursor/claude-opus-5-5-1m:high
   # Different model family from the Opus driver and planner, so review and advice are a second opinion.
   # Cursor gpt-6.3-astra-1m: 1M context, 64K output, low..max, listed 0/0 (unpriced) in the 2026-12-17 catalog.
   code-review: cursor/gpt-6.3-astra-1m:xhigh
@@ -70,9 +75,9 @@ prewalk:
 # Until 2026-12-17 the GPT roles fell back to Cursor gpt-5.6-sol-1m (4/20); the Copilot GPT-6.2 peer replaces it.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
-# Live since 2026-12-18; the owner verified the route locally. omp cannot pin which Anthropic credential or billing
-# route serves these entries (stored OAuth accounts rotate, and a login API key, ANTHROPIC_API_KEY or --api-key also
-# qualify), so billing to the Enterprise seat is unverified: check the Claude usage page.
+# Configured since 2026-12-18; the owner tested direct Anthropic responses separately. End-to-end failover into these
+# entries, which Anthropic credential serves them (stored OAuth accounts rotate, and a login API key, ANTHROPIC_API_KEY
+# or --api-key also qualify) and Enterprise billing are unverified: check the Claude usage page.
 disabledProviders:
   - opencode-zen
   - google-antigravity
@@ -87,6 +92,9 @@ retry:
     smol: [github-copilot/claude-sonnet-5.5-1m:medium, anthropic/claude-sonnet-5-5:medium]
     fast: [github-copilot/claude-sonnet-5.5-1m:low, anthropic/claude-sonnet-5-5:low]
     task: [github-copilot/claude-sonnet-5.5-1m:high, anthropic/claude-sonnet-5-5:high]
+    # vision and designer follow default's model, so they take default's chain
+    vision: [github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high, anthropic/claude-opus-5-5:high]
+    designer: [github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high, anthropic/claude-opus-5-5:high]
     code-review: [github-copilot/gpt-6.2-sol:max, anthropic/claude-sonnet-5-5:xhigh]
     pr-fixes: [github-copilot/gpt-6.2-sol:max, anthropic/claude-opus-5-5:xhigh]
     # Same as balanced: Ember steps up to Sonnet 5.5 :low on failure.
