@@ -18,7 +18,7 @@ This setup is based on my post [omp Model Roles Are Preferences, Not Boundaries:
 - **`modelRoles` is a preference, not an allowlist.** Unset roles auto-resolve from any authenticated provider, so the config and presets pin every role they care about.
 - **`disabledProviders` is the boundary.** It is a denylist you maintain, and arrays replace across layers, so a preset or project file that sets it drops the global list.
 - **Layers merge.** Presets are `--config` overlays: `modelRoles` and `retry.fallbackChains` deep-merge with the global config, scalars and arrays replace.
-- **The advisor is a data-egress decision.** It receives prompts, output, and tool results, so it stays inside the allowed providers (Cursor and Copilot, plus Anthropic as the last fallback in the fast, balanced and smart presets).
+- **The advisor is a data-egress decision.** It receives prompts, output, and tool results, so it stays inside the allowed providers (Cursor and Copilot; the proposed fast, balanced and smart presets add Anthropic as the last fallback).
 - **Verify instead of trusting the YAML.** `omp-config-audit` and the smoke test in its skill implement the post's checks: effective config, catalog, and which provider actually answered.
 
 ## What is tracked
@@ -82,7 +82,7 @@ Then wire the preset shell functions (they are restored to `~/.omp/presets/omp-p
 echo 'source "$HOME/.omp/presets/omp-presets.sh"' >> ~/.zshrc
 ```
 
-Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. `omp-fast`, `omp-balanced` and `omp-smart` end their fallback chains with Claude on Anthropic (Claude Enterprise); activate or renew that level with `omp login anthropic` (an interactive login that lasts 30 days). Without it omp skips those entries.
+Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. The tracked `fast`, `balanced` and `smart` presets end their fallback chains with Claude on Anthropic and enable `anthropic` in their own `disabledProviders`. That proposal is blocked: omp cannot limit which Anthropic credential or billing route serves a request, so do not restore those presets until the stored Anthropic credentials are verified to be the Claude Enterprise login (`omp login anthropic`) only.
 
 Machine-specific roles (for example `tiny: local/falcon-h1-90m`, which needs the local model) may need editing after a restore.
 

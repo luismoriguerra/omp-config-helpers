@@ -7,7 +7,6 @@ Each case writes a throwaway overlay, audits it as a scope, and asserts on the f
 omp treats a prewalk handoff as a no-op only when model AND thinking level match.
 """
 import importlib.util
-import json
 import sys
 import tempfile
 from pathlib import Path
@@ -41,23 +40,26 @@ ADVISOR_CASES = [
     ("advisor has no fallback", True, f"[{C_SONNET}:medium]", "[]", False),
 ]
 
+# The global list disables anthropic; these overlays re-enable it for their scope only, as the presets do.
+ENABLE = "disabledProviders: [opencode-zen, google-antigravity]\n"
 FALLBACK_ONLY_CASES = [
-    # (name, overlay YAML, expect a fallback-only WARN)
-    ("last after Copilot", f"retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium]\n", False),
-    ("last after Cursor and Copilot", f"retry:\n  fallbackChains:\n    default: [{C_SONNET}:medium, {SONNET}:medium, {A_SONNET}:medium]\n", False),
-    ("first in chain", f"retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium, {SONNET}:medium]\n", True),
-    ("only entry", f"retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium]\n", True),
-    ("Copilot after it", f"retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium, {C_SONNET}:medium]\n", True),
-    ("role primary", f"modelRoles:\n  default: {A_SONNET}:medium\n", True),
+    # (name, overlay YAML, expect a chain-order WARN, expect the scope "selectable" WARN)
+    ("last after Copilot", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium]\n", False, True),
+    ("last after Cursor and Copilot", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{C_SONNET}:medium, {SONNET}:medium, {A_SONNET}:medium]\n", False, True),
+    ("first in chain", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium, {SONNET}:medium]\n", True, True),
+    ("only entry", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{A_SONNET}:medium]\n", True, True),
+    ("Copilot after it", f"{ENABLE}retry:\n  fallbackChains:\n    default: [{SONNET}:medium, {A_SONNET}:medium, {C_SONNET}:medium]\n", True, True),
+    ("role primary", f"{ENABLE}modelRoles:\n  default: {A_SONNET}:medium\n", True, True),
+    ("disabled by the inherited global list", f"retry:\n  fallbackChains:\n    default: [{SONNET}:medium]\n", False, False),
 ]
 
 
 def main():
     cwd = tempfile.mkdtemp(prefix="omp-audit-test-")
-    catalog = {m["selector"]: m for m in json.loads(audit.omp(["models", "--kind", "all", "--json"], cwd))["models"]}
+    catalog = audit.load_catalog(cwd)
     for sel in (SONNET, HAIKU, C_SONNET, C_OPUS):
         assert sel in catalog, f"fixture model {sel} missing from catalog; update the test fixtures"
-    auditor = audit.Auditor(catalog, {"github-copilot", "cursor"})
+    auditor = audit.Auditor({"github-copilot", "cursor"})
 
     failures = 0
     for name, default, smol, prewalk, want_warn, want_info in CASES:
@@ -86,20 +88,24 @@ def main():
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  advisor fallback, {name}: WARN={got} (want {want})")
 
-    if A_SONNET not in catalog:
-        print(f"FAIL  fallback-only: {A_SONNET} missing from catalog (anthropic not logged in or disabled)")
+    enabled = Path(cwd) / "enable.yml"
+    enabled.write_text(ENABLE)
+    if A_SONNET not in audit.load_catalog(cwd, enabled):
+        print(f"FAIL  fallback-only: {A_SONNET} missing from the catalog with anthropic enabled (not logged in?)")
         return 1
-    extra = audit.Auditor(catalog, {"github-copilot", "cursor"}, frozenset({"anthropic"}))
-    for name, yaml, want in FALLBACK_ONLY_CASES:
+    extra = audit.Auditor({"github-copilot", "cursor"}, frozenset({"anthropic"}))
+    for name, yaml, want, want_sel in FALLBACK_ONLY_CASES:
         overlay = Path(cwd) / "case.yml"
         overlay.write_text(yaml)
         _, findings = extra.scope(cwd, overlay)
-        got = any(sev == "WARN" and "anthropic" in msg and ("fallback" in msg or "last" in msg)
-                  for sev, _, msg in findings)
+        got = any(sev == "WARN" and where != "disabledProviders" and "anthropic" in msg
+                  and ("fallback" in msg or "last" in msg) for sev, where, msg in findings)
+        sel = any(sev == "WARN" and where == "disabledProviders" and "anthropic" in msg for sev, where, msg in findings)
         outside = any("outside allowed" in msg and "anthropic" in msg for _, _, msg in findings)
-        ok = got == want and not outside
+        ok = got == want and sel == want_sel and not outside
         failures += not ok
-        print(f"{'PASS' if ok else 'FAIL'}  fallback-only, {name}: WARN={got} (want {want}), outside-policy WARN={outside} (want False)")
+        print(f"{'PASS' if ok else 'FAIL'}  fallback-only, {name}: order WARN={got} (want {want}), "
+              f"selectable WARN={sel} (want {want_sel}), outside-policy WARN={outside} (want False)")
     return 1 if failures else 0
 
 
