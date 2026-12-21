@@ -4,7 +4,8 @@
 # Roles: GPT-6.3 Astra on Cursor's 1M fast tier drives (:medium) and reviews (code-review :high; pr-fixes follows
 # default), Opus 5.5 on Cursor's 1M fast tier plans and handles slow work (:high), and a non-blocking Opus 5.5 1M :medium
 # advisor reviews from a different family than the GPT driver (same family as plan/slow, as in fast.yml).
-# task and smol run Go DeepSeek V4.1 Flash FAST :high; fast, commit, memory, widget and tiny run the same FAST :low.
+# task and smol run Go DeepSeek V4.1 Flash FAST :high; fast, commit, memory and widget run the same FAST :low; tiny stays
+# on the global on-device model.
 # FAST is specific to this opt-in tier; omp-go and the other presets keep their HY4 and regular Flash routing.
 # Evidence for FAST: only short-answer throughput at :high against regular Flash :high was measured. FAST :low on the
 # utility roles against HY4, and subagent wall time, were not measured. Go catalog (2026-12-21): FAST lists 0.3/1.2 per
@@ -29,8 +30,8 @@ modelRoles:
   commit: opencode-go/deepseek-v4.1-flash-fast:low
   memory: opencode-go/deepseek-v4.1-flash-fast:low
   widget: opencode-go/deepseek-v4.1-flash-fast:low
-  # Titles and step captions; omp accepts a chat model for tiny. Replaces the global on-device model in this preset.
-  tiny: opencode-go/deepseek-v4.1-flash-fast:low
+  # Titles and step captions stay on-device, as in the global config and fast.yml; pinned so it never resolves remotely.
+  tiny: local/falcon-h1-90m
   # Keyless search backend; the global web role points to google-antigravity, which is disabled here.
   web: web/duckduckgo
 
@@ -83,7 +84,8 @@ retry:
     commit: [cursor/claude-sonnet-5-5-1m:low]
     memory: [cursor/claude-sonnet-5-5-1m:low]
     widget: [cursor/claude-sonnet-5-5-1m:low]
-    tiny: [cursor/claude-sonnet-5-5-1m:low]
+    # on-device, no fallback, as in the global config
+    tiny: []
     # Search backends only, as in the Go presets: the global openai-codex, xai, xai-oauth and google-antigravity LLM
     # entries are dropped, so web queries never reach them.
     web:

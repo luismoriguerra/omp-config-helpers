@@ -34,8 +34,10 @@ The script is read-only. It exits 1 when any ERROR exists. Presets show only the
 
 After changing `audit.py`, run its regression checks (they use the live catalog and throwaway overlays, send no model request, and enable `anthropic` only in their throwaway overlays; without a stored `anthropic` credential they add simulated Anthropic catalog entries and print a NOTE, so the ordering rules are still exercised; those cases cover the approved Anthropic-first shape, wrong order, missing Copilot, duplicates, mixed tails, primaries, model-kind chains, other scopes, multiple Copilot hops, inherited `default` chains and the hybrid policy: Anthropic-then-Go shape, Copilot entries while disabled, Go-role reverse chains, a selectable Copilot, and the hybrid shape staying invalid in fast and go; they need Copilot logged in for the boundary case):
 ```bash
-python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py
+python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py                                    # installed presets
+python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py --presets-dir <checkout>/omp/presets  # proposed presets
 ```
+It also checks through `PI_CONFIG_FILES` that hybrid-fast, hybrid-balanced and hybrid-smart keep `tiny` on the on-device `local/falcon-h1-90m` with `retry.fallbackChains.tiny: []`.
 
 ## What the script checks (mechanical)
 
