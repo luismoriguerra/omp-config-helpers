@@ -1,5 +1,9 @@
 # Fast with near-smart quality (GitHub Copilot + Cursor only): GPT-6.3 Astra on Cursor's 1M fast tier drives, with a
-# non-blocking Opus 5.5 1M advisor (config D, 2026-12-15); plan/slow stay on Cursor's Opus 5.5 1M fast tier.
+# non-blocking Opus 5.6 1M advisor (config D, 2026-12-15, raced on Opus 5.5); plan/slow stay on Cursor's Opus 5.5 1M fast tier.
+# 2026-12-21 (owner-approved): the ordinary Cursor Opus and Sonnet 5.5 1M roles (advisor, smol, fast) moved to their 5.6 1M
+# peers at the same effort (Cursor catalog: 1M context, 64K output, low..max, image input, listed 0/0 unpriced). Only
+# isolated Cursor smokes ran; no race or benchmark, no speed, quality or cost claim. Their Anthropic and Copilot fallbacks
+# stay on 5.5 (no Copilot change; the direct Anthropic login was invalid), so those steps are one minor version older.
 # Cursor first since 2026-12-17 (to conserve Copilot credits): every chat role here, and every one inherited from the
 # global config except the local tiny, runs on Cursor with its Copilot peer as the last fallback. The advisor and smol/fast moved
 # from Copilot to the ordinary Cursor tier of the same model; Cursor caps output at 64K where Copilot allows 128K.
@@ -36,8 +40,8 @@ modelRoles:
   slow: cursor/claude-opus-5-5-1m-fast:high
   # utility roles step up from Haiku, as in smart, now on the 1M selector (2026-11-18 omp bench on the non-1M Copilot model:
   # 765ms TTFT / 169 tok/s). Cursor since 2026-12-17; Copilot is the last fallback.
-  smol: cursor/claude-sonnet-5-5-1m:low
-  fast: cursor/claude-sonnet-5-5-1m:low
+  smol: cursor/claude-sonnet-5-6-1m:low
+  fast: cursor/claude-sonnet-5-6-1m:low
   code-review: "@default"
   pr-fixes: "@default"
   # Pinned 2026-12-18 to the route they took while unset, so enabling anthropic here cannot change them: image
@@ -49,7 +53,7 @@ modelRoles:
   designer: cursor/gpt-6.3-astra-1m-fast:medium
   # Claude, a different family from the GPT default, so review of default's work is a second opinion.
   # Cursor since 2026-12-17 (Copilot in the 2026-12-15 race); Copilot Opus is the last fallback.
-  advisor: cursor/claude-opus-5-5-1m:medium
+  advisor: cursor/claude-opus-5-6-1m:medium
   # Ember 1.1 for commit messages, as in smart and balanced (2026-12-15 `omp commit --dry-run` A/B: Ember 6/6,
   # Haiku 6/6, median 8.3s vs 6.1s through Cursor). memory and widget stay on the global Haiku.
   # omp 19.7.0 drops --config in front of a subcommand, so `omp --config <this file> commit` resolves the global
@@ -101,7 +105,7 @@ retry:
     vision: [anthropic/claude-sonnet-5-5:medium, github-copilot/gpt-6.2-sol:medium]
     task: [anthropic/claude-sonnet-5-5, github-copilot/gpt-6.2-sol]
     designer: [anthropic/claude-sonnet-5-5:medium, github-copilot/gpt-6.2-sol:medium]
-    # Sonnet on Anthropic, then the same model, 1M context, on Copilot
+    # Sonnet 5.5 on Anthropic, then on Copilot with 1M context: one minor version below the Cursor Sonnet 5.6 primary
     smol: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
     fast: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
     # same as smart and balanced: Ember steps up to Sonnet 5.5 :low on failure

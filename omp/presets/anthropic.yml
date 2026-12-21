@@ -1,28 +1,31 @@
 # Anthropic / Claude-only coding preset: smart and balanced.
 # Claude models only, served through the allowed providers (Cursor primary since 2026-12-17 to conserve Copilot
 # credits, GitHub Copilot fallback; Cursor caps output at 64K where Copilot allows 128K).
-# Sonnet codes the whole session (no prewalk handoff), Opus 5.5 1M plans, reviews and advises, Haiku does utility work.
+# Sonnet codes the whole session (no prewalk handoff), Opus 5.6 1M plans, reviews and advises, Haiku does utility work.
+# 2026-12-21 (owner-approved): the Cursor Opus and Sonnet roles moved from 5.5 1M to their 5.6 1M peers at the same effort
+# (Cursor catalog: 1M context, 64K output, low..max, listed 0/0 unpriced) after isolated Cursor smokes; no race or
+# benchmark. Their Copilot fallbacks stay on 5.5 (no Copilot change), one minor version older. Haiku stays 5.5.
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
 modelRoles:
-  default: cursor/claude-sonnet-5-5-1m:medium
-  # Opus 5.5 1M since 2026-12-17 (Fable 5.2 before; kept out of automatic routing, not in the Copilot catalog on 2026-12-17).
-  # Cursor: 1M context, 64K output, 4/20 per 1M (catalog 2026-12-17); Copilot fallback: 1M, 128K, 4/20.
+  default: cursor/claude-sonnet-5-6-1m:medium
+  # Opus 5.6 1M since 2026-12-21, Opus 5.5 1M since 2026-12-17 (Fable 5.2 before; kept out of automatic routing, not in the Copilot catalog on 2026-12-17).
+  # Opus 5.5 on Cursor: 1M context, 64K output, 4/20 per 1M (catalog 2026-12-17); Copilot fallback: 1M, 128K, 4/20.
   # [dated history] Fable 5.2 was picked for FrontierCode 2.0 at xhigh 49.1% vs Opus 5.5 45.5% (Anthropic, 2026-11-09).
   # omp bench 2026-11-13 (Copilot): fable-5.2 :high 1.9s TTFT / 112 tok/s / $0.133 per run, opus-5.5-1m :high 0.8s / 123 tok/s / $0.106.
-  plan: cursor/claude-opus-5-5-1m:high
-  slow: cursor/claude-opus-5-5-1m:high
+  plan: cursor/claude-opus-5-6-1m:high
+  slow: cursor/claude-opus-5-6-1m:high
   # Haiku 5.5 1M on Cursor: Copilot's claude-haiku-5.5 is 1M context, Cursor's non-1M selector only 300K
   smol: cursor/claude-haiku-5-5-1m:low
   fast: cursor/claude-haiku-5-5-1m:low
-  vision: cursor/claude-sonnet-5-5-1m:low
-  task: cursor/claude-sonnet-5-5-1m:medium
-  designer: cursor/claude-sonnet-5-5-1m:medium
+  vision: cursor/claude-sonnet-5-6-1m:low
+  task: cursor/claude-sonnet-5-6-1m:medium
+  designer: cursor/claude-sonnet-5-6-1m:medium
   # global uses GPT for these; Claude-only here
-  code-review: cursor/claude-opus-5-5-1m:high
+  code-review: cursor/claude-opus-5-6-1m:high
   pr-fixes: "@default"
   # different model (Opus) from the Sonnet main agent. Same model as the planner and reviewer, one effort lower,
   # so plan-mode and slow work are reviewed by the model that produced them; same family, so less independent than a GPT reviewer.
-  advisor: cursor/claude-opus-5-5-1m:medium
+  advisor: cursor/claude-opus-5-6-1m:medium
   # global pins tiny to local/falcon-h1-90m (not Claude); Claude-only here
   tiny: cursor/claude-haiku-5-5-1m:low
 
@@ -40,7 +43,8 @@ advisor:
 prewalk:
   enabled: false
 
-# Same model on Copilot at the same effort as each Cursor role; only these keys replace the global chains.
+# Same family on Copilot at the same effort as each Cursor role (Copilot keeps Opus and Sonnet 5.5 under the Cursor 5.6
+# roles); only these keys replace the global chains.
 # smol/fast get their own chains: the global fast chain falls back at :medium. memory, widget and commit inherit the
 # global Cursor Haiku :low roles and their Copilot Haiku :low chains.
 retry:

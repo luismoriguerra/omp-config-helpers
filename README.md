@@ -92,7 +92,7 @@ Use `omp-go commit [flags]` or `ompp go commit [flags]` for Go diffs; substitute
 
 ### Optional: interactive `omp` default
 
-By default, plain `omp` runs the global config, and only the named functions (`omp-go`, `ompp go`, …) add a preset. To make plain `omp` launch one preset in **interactive zsh only**, append this block to `~/.zshrc` after the `source` line above. It is a personal, per-machine choice: it is not in `omp-presets.sh`, so `omp-restore` never installs it and other machines keep the global default. This machine uses `go` (`omp-go`, DeepSeek V4.1 Flash `:high`); put another preset name on the `local cfg=` line to change it.
+By default, plain `omp` runs the global config, and only the named functions (`omp-go`, `ompp go`, …) add a preset. To make plain `omp` launch one preset in **interactive zsh only**, append this block to `~/.zshrc` after the `source` line above. It is a personal, per-machine choice: it is not in `omp-presets.sh`, so `omp-restore` never installs it and other machines keep the global default. This machine uses `hybrid-smart` (`omp-hybrid-smart`, Cursor Opus 5.6 1M `:high`; `go` from 2026-12-15, then `hybrid-fast` earlier on 2026-12-21); put another preset name on the `local cfg=` line to change it.
 
 ```zsh
 # Interactive `omp` launches one preset overlay. Named presets call `command omp` (no double overlay).
