@@ -2,8 +2,9 @@
 # non-blocking Cursor GPT-6.3 Astra 1M :high advisor and Astra :xhigh review roles; Sonnet 5.6 1M :high for subagents.
 # 2026-12-21 (owner-approved): every ordinary Cursor Opus and Sonnet 5.5 1M role moved to its 5.6 1M peer at the same
 # effort (Cursor catalog: 1M context, 64K output, low..max, image input, listed 0/0 unpriced). Only isolated Cursor smokes
-# ran; no race or benchmark. The Anthropic and Copilot fallbacks stay on 5.5 (no Copilot change; the direct Anthropic
-# login was invalid), so those steps are one minor version older. The dated notes below describe 5.5.
+# ran; no race or benchmark. The Copilot fallbacks stay on 5.5 (no Copilot change), one minor version older. Later
+# that day the direct Anthropic Opus and Sonnet 5.5 fallbacks moved to 5.6 at the same effort (owner-approved, after direct
+# Anthropic smokes). The dated notes below describe 5.5.
 # Cursor first since 2026-12-17 (to conserve Copilot credits): every chat role runs on Cursor (ordinary tier). The Claude
 # roles fall back to the Copilot model they replaced (after Anthropic, below). The Astra roles have no Copilot Astra peer (Copilot lists no
 # GPT-6.3 or GPT-6.2 Astra on 2026-12-17), so they fall back to Copilot GPT-6.2 Sol. Cursor caps output at 64K where
@@ -61,14 +62,14 @@ prewalk:
 
 # Every chain's first fallback is Claude on Anthropic (intended for the Claude Enterprise login), ahead of all Copilot
 # entries, at the primary's effort (owner's order since 2026-12-18; until then Anthropic came last). Anthropic's
-# Claude 5.5 selectors are 1M context, 128K output, low..max. On the Opus roles that entry is Opus again, so a Cursor
+# Opus/Sonnet 5.6 and Haiku 5.5 selectors are 1M context, 128K output, low..max. On the Opus roles that entry is Opus again, so a Cursor
 # failure keeps the family and effort.
 # Copilot stages on the Claude roles follow: Copilot Opus at the same effort, then Copilot GPT last, for an Anthropic
 # policy refusal (which walks into the same family again on Anthropic and Copilot) or an outage of every Opus route.
 # A refusal now reaches Copilot GPT only after Anthropic Opus and Copilot Opus.
 # On that last hop the driver runs GPT-6.2-sol :high, the advisor's own Copilot fallback model and effort, so the
 # review can be the same model reviewing itself until the chain reverts. Static choice: not seen failing over.
-# Anthropic serves no GPT, so the Astra roles' first fallback is Claude: the advisor and code-review use Sonnet 5.5, a
+# Anthropic serves no GPT, so the Astra roles' first fallback is Claude: the advisor and code-review use Sonnet 5.6, a
 # different model from the Opus driver and planner but the same family; pr-fixes, which edits rather than reviews,
 # uses Opus. They then fall back to Copilot GPT-6.2 Sol (no Copilot Astra), so the advisor is GPT again, a different
 # family from the Opus driver; the review roles keep their earlier :max Sol fallback (one effort above their :xhigh primary).
@@ -88,21 +89,21 @@ disabledProviders:
 
 retry:
   fallbackChains:
-    default: [anthropic/claude-opus-5-5:high, github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high]
-    slow: [anthropic/claude-opus-5-5:xhigh, github-copilot/claude-opus-5.5-1m:xhigh, github-copilot/gpt-6.2-sol:high]
-    plan: [anthropic/claude-opus-5-5:xhigh, github-copilot/claude-opus-5.5-1m:xhigh, github-copilot/gpt-6.2-sol:high]
+    default: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high]
+    slow: [anthropic/claude-opus-5-6:xhigh, github-copilot/claude-opus-5.5-1m:xhigh, github-copilot/gpt-6.2-sol:high]
+    plan: [anthropic/claude-opus-5-6:xhigh, github-copilot/claude-opus-5.5-1m:xhigh, github-copilot/gpt-6.2-sol:high]
     # Sonnet, not the Opus driver's model, on Anthropic; then GPT on Copilot, a reviewer independent of the Opus main model
-    advisor: [anthropic/claude-sonnet-5-5:high, github-copilot/gpt-6.2-sol:high]
-    smol: [anthropic/claude-sonnet-5-5:medium, github-copilot/claude-sonnet-5.5-1m:medium]
-    fast: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
-    task: [anthropic/claude-sonnet-5-5:high, github-copilot/claude-sonnet-5.5-1m:high]
+    advisor: [anthropic/claude-sonnet-5-6:high, github-copilot/gpt-6.2-sol:high]
+    smol: [anthropic/claude-sonnet-5-6:medium, github-copilot/claude-sonnet-5.5-1m:medium]
+    fast: [anthropic/claude-sonnet-5-6:low, github-copilot/claude-sonnet-5.5-1m:low]
+    task: [anthropic/claude-sonnet-5-6:high, github-copilot/claude-sonnet-5.5-1m:high]
     # vision and designer follow default's model, so they take default's chain
-    vision: [anthropic/claude-opus-5-5:high, github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high]
-    designer: [anthropic/claude-opus-5-5:high, github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high]
-    code-review: [anthropic/claude-sonnet-5-5:xhigh, github-copilot/gpt-6.2-sol:max]
-    pr-fixes: [anthropic/claude-opus-5-5:xhigh, github-copilot/gpt-6.2-sol:max]
-    # Same as balanced: Ember steps up to Sonnet 5.5 :low on failure.
-    commit: [anthropic/claude-sonnet-5-5:low, github-copilot/claude-sonnet-5.5-1m:low]
+    vision: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high]
+    designer: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high, github-copilot/gpt-6.2-sol:high]
+    code-review: [anthropic/claude-sonnet-5-6:xhigh, github-copilot/gpt-6.2-sol:max]
+    pr-fixes: [anthropic/claude-opus-5-6:xhigh, github-copilot/gpt-6.2-sol:max]
+    # Same as balanced: Ember steps up to Sonnet :low on failure (5.6 on Anthropic, 5.5 on Copilot).
+    commit: [anthropic/claude-sonnet-5-6:low, github-copilot/claude-sonnet-5.5-1m:low]
     # memory/widget keep the global Haiku role; these replace the global chains only to add the Anthropic step
     memory: [anthropic/claude-haiku-5-5:low, github-copilot/claude-haiku-5.5:low]
     widget: [anthropic/claude-haiku-5-5:low, github-copilot/claude-haiku-5.5:low]
