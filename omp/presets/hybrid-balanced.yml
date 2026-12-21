@@ -2,7 +2,7 @@
 # subagents, the prewalk target and utility work on OpenCode Go. Three providers only: Cursor, Anthropic (fallback-only)
 # and OpenCode Go. GitHub Copilot, OpenRouter, nace and every other remote LLM provider are disabled below; no Copilot
 # entry anywhere.
-# Roles: Sonnet 5.5 1M :medium drives (pr-fixes follows it), Opus 5.5 1M :high plans, handles slow work and reviews code,
+# Roles: Sonnet 5.6 1M :medium drives (pr-fixes follows it), Opus 5.6 1M :high plans, handles slow work and reviews code,
 # a non-blocking GPT-6.2 Sol 1M :medium advisor reviews from a different family. task and smol run Go DeepSeek V4.1 Flash
 # :high (regular Flash, not FAST); fast, commit, memory and widget run Go HY4 Flash :low; tiny stays on the global
 # on-device model.
@@ -11,17 +11,19 @@
 # Go: one shared allowance (5-hour limit 20%, weekly 50% of the month); Flash and HY4 Flash have $100 monthly limits.
 # DeepSeek costs 2x on weekdays 01:00-04:00 and 06:00-10:00 UTC and needs Region = Global in Go privacy settings.
 # Not raced or benchmarked as a whole.
+# 2026-12-21 (owner-approved): the Cursor Opus and Sonnet roles moved from 5.5 1M to their 5.6 1M peers at the same effort
+# after isolated Cursor smokes; their Anthropic fallbacks stay on 5.5 (the direct Anthropic login was invalid).
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace. Every chat
 # role and its chain is set here, so nothing is inherited from the global config.
 modelRoles:
-  default: cursor/claude-sonnet-5-5-1m:medium
+  default: cursor/claude-sonnet-5-6-1m:medium
   pr-fixes: "@default"
-  plan: cursor/claude-opus-5-5-1m:high
-  slow: cursor/claude-opus-5-5-1m:high
-  code-review: cursor/claude-opus-5-5-1m:high
+  plan: cursor/claude-opus-5-6-1m:high
+  slow: cursor/claude-opus-5-6-1m:high
+  code-review: cursor/claude-opus-5-6-1m:high
   # Pinned to default's model as in balanced.yml, so no unset role can auto-resolve to Anthropic or Go.
-  vision: cursor/claude-sonnet-5-5-1m:medium
-  designer: cursor/claude-sonnet-5-5-1m:medium
+  vision: cursor/claude-sonnet-5-6-1m:medium
+  designer: cursor/claude-sonnet-5-6-1m:medium
   advisor: cursor/gpt-6.2-sol-1m:medium
   task: opencode-go/deepseek-v4.1-flash:high
   smol: opencode-go/deepseek-v4.1-flash:high

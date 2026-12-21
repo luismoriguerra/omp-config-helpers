@@ -1,25 +1,27 @@
 # Hybrid smart (opt-in, added 2026-12-21, owner-approved): smart.yml's Cursor roles, with utility work on OpenCode Go.
 # Three providers only: Cursor, Anthropic (fallback-only) and OpenCode Go. GitHub Copilot, OpenRouter, nace and every
 # other remote LLM provider are disabled below; no Copilot entry anywhere.
-# Roles: Opus 5.5 1M :high drives, the same Opus at :xhigh plans and handles slow work, a non-blocking GPT-6.3 Astra 1M
-# :high advisor and Astra :xhigh code-review/pr-fixes review from a different family, Sonnet 5.5 1M :high runs subagents
+# Roles: Opus 5.6 1M :high drives, the same Opus at :xhigh plans and handles slow work, a non-blocking GPT-6.3 Astra 1M
+# :high advisor and Astra :xhigh code-review/pr-fixes review from a different family, Sonnet 5.6 1M :high runs subagents
 # (task) and :medium smol. fast, commit, memory and widget run Go HY4 Flash :low, as in hybrid-balanced; tiny stays on
 # the global on-device model.
 # Not raced or benchmarked as a whole.
+# 2026-12-21 (owner-approved): the Cursor Opus and Sonnet roles moved from 5.5 1M to their 5.6 1M peers at the same effort
+# after isolated Cursor smokes; their Anthropic fallbacks stay on 5.5 (the direct Anthropic login was invalid).
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace. Every chat
 # role and its chain is set here, so nothing is inherited from the global config.
 modelRoles:
-  default: cursor/claude-opus-5-5-1m:high
-  plan: cursor/claude-opus-5-5-1m:xhigh
-  slow: cursor/claude-opus-5-5-1m:xhigh
+  default: cursor/claude-opus-5-6-1m:high
+  plan: cursor/claude-opus-5-6-1m:xhigh
+  slow: cursor/claude-opus-5-6-1m:xhigh
   # Pinned to default's model as in smart.yml, so no unset role can auto-resolve to Anthropic or Go.
-  vision: cursor/claude-opus-5-5-1m:high
-  designer: cursor/claude-opus-5-5-1m:high
+  vision: cursor/claude-opus-5-6-1m:high
+  designer: cursor/claude-opus-5-6-1m:high
   advisor: cursor/gpt-6.3-astra-1m:high
   code-review: cursor/gpt-6.3-astra-1m:xhigh
   pr-fixes: cursor/gpt-6.3-astra-1m:xhigh
-  task: cursor/claude-sonnet-5-5-1m:high
-  smol: cursor/claude-sonnet-5-5-1m:medium
+  task: cursor/claude-sonnet-5-6-1m:high
+  smol: cursor/claude-sonnet-5-6-1m:medium
   fast: opencode-go/hy4-flash:low
   commit: opencode-go/hy4-flash:low
   memory: opencode-go/hy4-flash:low

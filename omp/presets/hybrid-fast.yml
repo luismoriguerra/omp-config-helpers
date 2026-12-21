@@ -2,8 +2,11 @@
 # and utility volume moved to OpenCode Go. Three providers only: Cursor, Anthropic (fallback-only) and OpenCode Go.
 # GitHub Copilot, OpenRouter, nace and every other remote LLM provider are disabled below; no Copilot entry anywhere.
 # Roles: GPT-6.3 Astra on Cursor's 1M fast tier drives (:medium) and reviews (code-review :high; pr-fixes follows
-# default), Opus 5.5 on Cursor's 1M fast tier plans and handles slow work (:high), and a non-blocking Opus 5.5 1M :medium
+# default), Opus 5.5 on Cursor's 1M fast tier plans and handles slow work (:high), and a non-blocking Opus 5.6 1M :medium
 # advisor reviews from a different family than the GPT driver (same family as plan/slow, as in fast.yml).
+# 2026-12-21 (owner-approved): the advisor and the six Go-role reverse fallbacks moved from Cursor Opus and Sonnet 5.5 1M
+# to their 5.6 1M peers at the same effort, after isolated no-fallback Cursor smokes of Sonnet 5.6 1M at :high and :low
+# (and Opus 5.6 1M :medium) answered from Cursor at the requested effort. No race or benchmark.
 # task and smol run Go DeepSeek V4.1 Flash FAST :high; fast, commit, memory and widget run the same FAST :low; tiny stays
 # on the global on-device model.
 # FAST is specific to this opt-in tier; omp-go and the other presets keep their HY4 and regular Flash routing.
@@ -23,7 +26,7 @@ modelRoles:
   # Pinned to default's model as in fast.yml, so no unset role can auto-resolve to Anthropic or Go.
   vision: cursor/gpt-6.3-astra-1m-fast:medium
   designer: cursor/gpt-6.3-astra-1m-fast:medium
-  advisor: cursor/claude-opus-5-5-1m:medium
+  advisor: cursor/claude-opus-5-6-1m:medium
   task: opencode-go/deepseek-v4.1-flash-fast:high
   smol: opencode-go/deepseek-v4.1-flash-fast:high
   fast: opencode-go/deepseek-v4.1-flash-fast:low
@@ -62,7 +65,7 @@ disabledProviders:
   - xai-oauth
 
 # Cursor roles: Cursor primary, then Claude on Anthropic at fast.yml's choice and effort (fallback-only), then Go.
-# Go roles: their own Cursor reverse fallback (FAST -> Cursor Sonnet 5.5 1M at the same effort), for a depleted Go
+# Go roles: their own Cursor reverse fallback (FAST -> Cursor Sonnet 5.6 1M at the same effort), for a depleted Go
 # allowance; they never inherit default's chain. Anthropic was unavailable at the 2026-12-21 refresh, so the Cursor
 # roles then fall from Cursor straight to Go.
 # The advisor's fallbacks (Claude Opus 5, then Go HY4 Flash) never land on default's (Sonnet 5.5, DeepSeek Flash) or
@@ -78,12 +81,12 @@ retry:
     slow: [anthropic/claude-opus-5-5:high, opencode-go/kimi-k3.1-pro:high]
     code-review: [anthropic/claude-sonnet-5-5:high, opencode-go/kimi-k3.1-pro:high]
     advisor: [anthropic/claude-opus-5:medium, opencode-go/hy4-flash:high]
-    task: [cursor/claude-sonnet-5-5-1m:high]
-    smol: [cursor/claude-sonnet-5-5-1m:high]
-    fast: [cursor/claude-sonnet-5-5-1m:low]
-    commit: [cursor/claude-sonnet-5-5-1m:low]
-    memory: [cursor/claude-sonnet-5-5-1m:low]
-    widget: [cursor/claude-sonnet-5-5-1m:low]
+    task: [cursor/claude-sonnet-5-6-1m:high]
+    smol: [cursor/claude-sonnet-5-6-1m:high]
+    fast: [cursor/claude-sonnet-5-6-1m:low]
+    commit: [cursor/claude-sonnet-5-6-1m:low]
+    memory: [cursor/claude-sonnet-5-6-1m:low]
+    widget: [cursor/claude-sonnet-5-6-1m:low]
     # on-device, no fallback, as in the global config
     tiny: []
     # Search backends only, as in the Go presets: the global openai-codex, xai, xai-oauth and google-antigravity LLM

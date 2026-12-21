@@ -9,13 +9,17 @@
 # Cursor first since 2026-12-17 (to conserve Copilot credits): Sonnet, Opus and the GPT advisor moved from Copilot to
 # the ordinary Cursor tier of the same model, with the Copilot model as the last fallback. Cursor caps output at 64K where
 # Copilot allows 128K, and its gpt-6.2-sol-1m is 1M context (Copilot 1.05M). Not raced or benchmarked on Cursor.
+# 2026-12-21 (owner-approved): every ordinary Cursor Opus and Sonnet 5.5 1M role moved to its 5.6 1M peer at the same
+# effort (Cursor catalog: 1M context, 64K output, low..max, image input, listed 0/0 unpriced). Only isolated Cursor smokes
+# ran; no race or benchmark. The Anthropic and Copilot fallbacks stay on 5.5 (no Copilot change; the direct Anthropic
+# login was invalid), so those steps are one minor version older.
 modelRoles:
-  default: cursor/claude-sonnet-5-5-1m:medium
-  slow: cursor/claude-opus-5-5-1m:high
-  plan: cursor/claude-opus-5-5-1m:high
+  default: cursor/claude-sonnet-5-6-1m:medium
+  slow: cursor/claude-opus-5-6-1m:high
+  plan: cursor/claude-opus-5-6-1m:high
   smol: cursor/muse-ember-1.1-1m:low
   fast: cursor/muse-ember-1.1-1m:low
-  code-review: cursor/claude-opus-5-5-1m:high
+  code-review: cursor/claude-opus-5-6-1m:high
   pr-fixes: "@default"
   memory: cursor/muse-ember-1.1-1m:low
   widget: cursor/muse-ember-1.1-1m:low
@@ -26,9 +30,9 @@ modelRoles:
   # session's active model, normally default (Ember after a prewalk handoff; the pin keeps them on Sonnet). task has
   # no effort suffix, so the task agent keeps its own (auto) effort. omp 19.8.2 has no designer consumer; it is
   # pinned like vision, as in the single-family presets.
-  vision: cursor/claude-sonnet-5-5-1m:medium
-  task: cursor/claude-sonnet-5-5-1m
-  designer: cursor/claude-sonnet-5-5-1m:medium
+  vision: cursor/claude-sonnet-5-6-1m:medium
+  task: cursor/claude-sonnet-5-6-1m
+  designer: cursor/claude-sonnet-5-6-1m:medium
 
 defaultThinkingLevel: medium
 
@@ -46,14 +50,15 @@ prewalk:
 # Maps deep-merge: only these chains replace the global ones.
 # The utility roles fall back to Sonnet 5.5 :low: it steps up a class on failure, but keeps the 1M context
 # (the 1M variant lists at the same rates as non-1M).
-# The Cursor roles fall back to the same model on Copilot at the same effort, last. Until 2026-12-17 the advisor fell back to
+# The Cursor roles fall back to the same family on Copilot at the same effort, last (the same model until the 2026-12-21
+# Cursor 5.6 upgrade; Copilot keeps 5.5). Until 2026-12-17 the advisor fell back to
 # Cursor gpt-5.6-sol-1m (4/20); Copilot gpt-6.2-sol lists at 2/10, Cursor's gpt-6.2-sol-1m at 0/0 (unpriced, catalog 2026-12-17).
 # plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :max).
 # Every chain's first fallback is Claude on Anthropic (intended for the Claude Enterprise login) at the same effort, ahead
 # of Copilot (owner's order since 2026-12-18; until then Anthropic came last). Anthropic's Claude 5.5 selectors are
 # 1M context, 128K output, low..max. Anthropic serves no GPT, so the advisor's first fallback is Claude Opus 5 :medium
-# (1M, 128K, low..max): the same family as the driver, but a different model from the Sonnet 5.5 driver and the
-# Opus 5.5 planner, so no failover puts the reviewer on the model it reviews.
+# (1M, 128K, low..max): the same family as the driver, but a different model from the Sonnet 5.6 driver, the
+# Opus 5.6 planner and their 5.5 fallbacks, so no failover puts the reviewer on the model it reviews.
 # Prewalk is unchanged: after the handoff, smol (Ember) falls back to Sonnet.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.

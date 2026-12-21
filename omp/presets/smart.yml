@@ -1,5 +1,9 @@
-# High intelligence code: Opus 5.5 1M :high as main model; the same Opus 5.5 1M at :xhigh for slow and planning work;
-# non-blocking Cursor GPT-6.3 Astra 1M :high advisor and Astra :xhigh review roles; Sonnet 5.5 1M :high for subagents.
+# High intelligence code: Opus 5.6 1M :high as main model; the same Opus 5.6 1M at :xhigh for slow and planning work;
+# non-blocking Cursor GPT-6.3 Astra 1M :high advisor and Astra :xhigh review roles; Sonnet 5.6 1M :high for subagents.
+# 2026-12-21 (owner-approved): every ordinary Cursor Opus and Sonnet 5.5 1M role moved to its 5.6 1M peer at the same
+# effort (Cursor catalog: 1M context, 64K output, low..max, image input, listed 0/0 unpriced). Only isolated Cursor smokes
+# ran; no race or benchmark. The Anthropic and Copilot fallbacks stay on 5.5 (no Copilot change; the direct Anthropic
+# login was invalid), so those steps are one minor version older. The dated notes below describe 5.5.
 # Cursor first since 2026-12-17 (to conserve Copilot credits): every chat role runs on Cursor (ordinary tier). The Claude
 # roles fall back to the Copilot model they replaced (after Anthropic, below). The Astra roles have no Copilot Astra peer (Copilot lists no
 # GPT-6.3 or GPT-6.2 Astra on 2026-12-17), so they fall back to Copilot GPT-6.2 Sol. Cursor caps output at 64K where
@@ -22,19 +26,19 @@
 # review roles, and without a task role.
 # Independent advisor, no downgrade handoff. Slower and costlier per turn.
 modelRoles:
-  default: cursor/claude-opus-5-5-1m:high
+  default: cursor/claude-opus-5-6-1m:high
   # same model as default at a higher effort (Cursor catalog: low..max, 1M context, 64K output)
-  slow: cursor/claude-opus-5-5-1m:xhigh
-  plan: cursor/claude-opus-5-5-1m:xhigh
-  smol: cursor/claude-sonnet-5-5-1m:medium
-  fast: cursor/claude-sonnet-5-5-1m:low
+  slow: cursor/claude-opus-5-6-1m:xhigh
+  plan: cursor/claude-opus-5-6-1m:xhigh
+  smol: cursor/claude-sonnet-5-6-1m:medium
+  fast: cursor/claude-sonnet-5-6-1m:low
   # Subagents that name no model of their own; an agent that sets its own model or role alias keeps it.
-  task: cursor/claude-sonnet-5-5-1m:high
+  task: cursor/claude-sonnet-5-6-1m:high
   # Pinned 2026-12-18 to the route vision took while unset (image questions tried @vision, then the image-capable
   # @default), so enabling anthropic here cannot change it. omp 19.8.2 has no designer consumer; it is pinned like
   # vision, as in the single-family presets.
-  vision: cursor/claude-opus-5-5-1m:high
-  designer: cursor/claude-opus-5-5-1m:high
+  vision: cursor/claude-opus-5-6-1m:high
+  designer: cursor/claude-opus-5-6-1m:high
   # Different model family from the Opus driver and planner, so review and advice are a second opinion.
   # Cursor gpt-6.3-astra-1m: 1M context, 64K output, low..max, listed 0/0 (unpriced) in the 2026-12-17 catalog.
   code-review: cursor/gpt-6.3-astra-1m:xhigh
