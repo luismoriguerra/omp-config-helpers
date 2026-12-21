@@ -28,7 +28,7 @@ Defined in [`manifest.txt`](manifest.txt):
 | Live path | Repo path |
 |---|---|
 | `~/.omp/agent/config.yml` | `omp/config.yml` |
-| `~/.omp/presets/` (`fast`, `smart`, `balanced`, `anthropic`, `openai`, `gemini`, `go`, `go-fast`, `go-smart`, `omp-presets.sh`) | `omp/presets/` |
+| `~/.omp/presets/` (`fast`, `smart`, `balanced`, `anthropic`, `openai`, `gemini`, `go`, `go-fast`, `go-smart`, `hybrid-fast`, `hybrid-balanced`, `hybrid-smart`, `omp-presets.sh`) | `omp/presets/` |
 | `~/.claude/skills/omp-config-audit/` | `skills/omp-config-audit/` |
 | `~/.claude/skills/omp-config-readme/` | `skills/omp-config-readme/` |
 | `~/.claude/skills/omp-model-refresh/` | `skills/omp-model-refresh/` |
@@ -84,9 +84,11 @@ echo 'source "$HOME/.omp/presets/omp-presets.sh"' >> ~/.zshrc
 
 Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. The tracked `fast`, `balanced` and `smart` presets fall back from their Cursor primaries to Claude on Anthropic first, then to Copilot, and enable `anthropic` in their own `disabledProviders`. That Anthropic fallback is configured since 2026-12-18 in those three presets only (the global config keeps `anthropic` disabled), and their `vision`, `task` and `designer` roles are pinned to their Cursor default model so the re-enabled provider cannot change them. The owner tested direct Anthropic responses separately. End-to-end failover from Cursor into Anthropic and on to Copilot, which Anthropic credential serves a request and billing to the Claude Enterprise seat are unverified: omp cannot pin the credential or billing route, and besides the stored `omp login anthropic` login a runtime `--api-key`, a `models.yml` key, `ANTHROPIC_*` environment variables or `.env` files can supply one. Check the Claude usage page to see where these requests bill.
 
+The opt-in hybrid presets (`omp-hybrid-fast`, `omp-hybrid-balanced`, `omp-hybrid-smart`, or `ompp hybrid-<tier>`; added 2026-12-21) keep the matching preset's Cursor driver, planner and advisor and move subagent and utility roles to OpenCode Go. They allow only Cursor, Anthropic (fallback-only, first after a Cursor primary) and OpenCode Go, disable Copilot, OpenRouter and the other remote providers in their own `disabledProviders`, and give every Go role its own Cursor fallback for a depleted Go allowance. `omp-hybrid-fast` uses Go DeepSeek V4.1 Flash FAST, which spends about 10× the Go allowance of regular Flash for the same tokens. They need `omp login opencode-go`; nothing else changes for plain `omp` or the other presets.
+
 Machine-specific roles (for example `tiny: local/falcon-h1-90m`, which needs the local model) may need editing after a restore.
 
-Use `omp-go commit [flags]` or `ompp go commit [flags]` for Go diffs; substitute `go-fast`, `go-smart` or another preset as needed. Put `commit` first and any flags after it. The optional zsh wrapper below bypasses the helper: plain `omp commit` can select the global model because omp drops `--config` before `commit`. To activate updated named functions in an existing shell, run `source "$HOME/.omp/presets/omp-presets.sh"`.
+Use `omp-go commit [flags]` or `ompp go commit [flags]` for Go diffs; substitute `go-fast`, `go-smart`, `hybrid-fast` or another preset as needed. Put `commit` first and any flags after it. The optional zsh wrapper below bypasses the helper: plain `omp commit` can select the global model because omp drops `--config` before `commit`. To activate updated named functions in an existing shell, run `source "$HOME/.omp/presets/omp-presets.sh"`.
 
 ### Optional: interactive `omp` default
 

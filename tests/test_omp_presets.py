@@ -18,7 +18,8 @@ from pathlib import Path
 
 HELPER = Path(__file__).resolve().parent.parent / "omp" / "presets" / "omp-presets.sh"
 SHELLS = {"zsh": ["/bin/zsh", "-f"], "bash": ["/bin/bash", "--noprofile", "--norc"]}
-PRESETS = ("fast", "smart", "balanced", "anthropic", "openai", "gemini", "go", "go-fast", "go-smart")
+PRESETS = ("fast", "smart", "balanced", "anthropic", "openai", "gemini", "go", "go-fast", "go-smart",
+           "hybrid-fast", "hybrid-balanced", "hybrid-smart")
 RECORDER_EXIT = 7
 UNSET = "<unset>"
 
