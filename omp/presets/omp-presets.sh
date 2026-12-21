@@ -20,5 +20,8 @@ omp-gemini()   { _omp_preset gemini "$@"; }
 omp-go()       { _omp_preset go "$@"; }
 omp-go-fast()  { _omp_preset go-fast "$@"; }
 omp-go-smart() { _omp_preset go-smart "$@"; }
-# generic form: ompp <fast|smart|balanced|anthropic|openai|gemini|go|go-fast|go-smart|your-own> [omp args...]
+omp-hybrid-fast()     { _omp_preset hybrid-fast "$@"; }
+omp-hybrid-balanced() { _omp_preset hybrid-balanced "$@"; }
+omp-hybrid-smart()    { _omp_preset hybrid-smart "$@"; }
+# generic form: ompp <fast|smart|balanced|anthropic|openai|gemini|go|go-fast|go-smart|hybrid-fast|hybrid-balanced|hybrid-smart|your-own> [omp args...]
 ompp()         { _omp_preset "$@"; }

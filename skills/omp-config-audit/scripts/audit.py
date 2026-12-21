@@ -18,6 +18,7 @@ MODEL_KIND_ROLES = {"web", "image", "speech", "dictation", "judge"}
 SMALL_WORK_ROLES = ("tiny", "memory", "widget", "commit")
 DRIVER_ROLES = ("default", "plan", "slow")  # main-agent roles the advisor reviews
 FALLBACK_PRIMARY, FALLBACK_AFTER = "cursor", "github-copilot"  # required primary and tail around a fallback-only provider
+HYBRID_AFTER = "opencode-go"  # hybrid scopes: the tail after a fallback-only provider; its roles fall back to Cursor
 CHAT_ROLES = ("default", "smol", "slow", "plan", "vision", "commit", "tiny", "task", "advisor", "designer",
               "memory", "widget", "fast", "code-review", "pr-fixes")
 SEVERITIES = ["ERROR", "WARN", "INFO"]
@@ -78,12 +79,22 @@ def primary_provider(roles, role):
 
 
 class Auditor:
-    def __init__(self, allowed, fallback_only=frozenset(), fallback_scopes=frozenset()):
+    def __init__(self, allowed, fallback_only=frozenset(), fallback_scopes=frozenset(),
+                 hybrid_scopes=frozenset(), hybrid_allowed=frozenset()):
         self.allowed = allowed
-        self.fallback_only = fallback_only - allowed
+        self.fallback_only = fallback_only - allowed - hybrid_allowed
         self.fallback_scopes = fallback_scopes
+        self.hybrid_scopes = hybrid_scopes
+        self.hybrid_allowed = hybrid_allowed
         self.catalog = {}
         self.providers = set()
+        self.select_policy("global")
+
+    def select_policy(self, name):
+        """Hybrid scopes replace the allowed providers and the fallback-only tail for their own scope only."""
+        self.hybrid = name in self.hybrid_scopes
+        self.scope_allowed = self.hybrid_allowed if self.hybrid else self.allowed
+        self.after = HYBRID_AFTER if self.hybrid else FALLBACK_AFTER
 
     def check(self, where, value, findings, fallback=False):
         """Validate one selector; return the bare selector when it is a concrete model.
@@ -104,8 +115,10 @@ class Auditor:
             findings.append(("ERROR", where, f"`{sel}` is not in the `{provider}` catalog (removed or renamed); run `omp models find`"))
         if provider in self.fallback_only and provider in self.providers and not fallback:
             findings.append(("WARN", where, f"`{sel}`: {self.fallback_rule()}"))
-        elif provider not in self.allowed | self.fallback_only and provider in self.providers and provider not in {"web", "local"}:
-            findings.append(("WARN", where, f"`{sel}` sends data to `{provider}`, outside allowed {sorted(self.allowed)}"))
+        elif (provider not in self.scope_allowed | self.fallback_only and (provider in self.providers or self.hybrid)
+              and provider not in {"web", "local"}):
+            # a hybrid scope flags an out-of-boundary entry even while its provider is disabled there
+            findings.append(("WARN", where, f"`{sel}` sends data to `{provider}`, outside allowed {sorted(self.scope_allowed)}"))
         if model and level and level not in {"off", "auto", "inherit"}:
             supported = model.get("thinking") or []
             if level not in supported:
@@ -113,21 +126,24 @@ class Auditor:
         return sel
 
     def fallback_rule(self):
+        scopes = sorted(self.hybrid_scopes if self.hybrid else self.fallback_scopes)
         return (f"fallback-only providers {sorted(self.fallback_only)} are allowed only once, as the first fallback of a "
-                f"{sorted(self.fallback_scopes)} chat chain whose primary is `{FALLBACK_PRIMARY}`, followed by one or "
-                f"more `{FALLBACK_AFTER}` entries only")
+                f"{scopes} chat chain whose primary is `{FALLBACK_PRIMARY}`, followed by one or "
+                f"more `{self.after}` entries only")
 
     def fallback_approved(self, name, role, roles, entries):
         """True when a chain's fallback-only entry sits where the policy allows it: `entries[0]`, in an approved scope,
-        on a chat role whose primary is Cursor, followed only by Copilot entries (so it appears exactly once)."""
+        on a chat role whose primary is Cursor, followed only by the scope's tail entries (Copilot, or Go in a hybrid
+        scope), so it appears exactly once."""
         providers = [e.split("/", 1)[0] for e in entries]
-        return (name in self.fallback_scopes and role not in MODEL_KIND_ROLES
+        return ((self.hybrid or name in self.fallback_scopes) and role not in MODEL_KIND_ROLES
                 and primary_provider(roles, role) == FALLBACK_PRIMARY
                 and len(providers) > 1 and providers[0] in self.fallback_only
-                and all(p == FALLBACK_AFTER for p in providers[1:]))
+                and all(p == self.after for p in providers[1:]))
 
     def scope(self, cwd, overlay, name="global"):
         findings = []
+        self.select_policy(name)
         self.catalog = load_catalog(cwd, overlay)
         self.providers = {m["provider"] for m in self.catalog.values()}
         roles = config_get("modelRoles", cwd, overlay) or {}
@@ -163,6 +179,20 @@ class Auditor:
                 if not self.fallback_approved(name, role, roles, default_chain):
                     findings.append(("WARN", "retry.fallbackChains.default",
                                      f"inherited by `{role}` (primary `{roles[role]}`): {self.fallback_rule()}"))
+
+        if self.hybrid:
+            # a depleted Go allowance fails every Go model, so each Go role needs its own Cursor-only chain
+            for role in sorted(r for r in roles if r not in MODEL_KIND_ROLES and primary_provider(roles, r) == HYBRID_AFTER):
+                chain = chains.get(role)
+                if not chain or any(e.split("/", 1)[0] != FALLBACK_PRIMARY for e in chain):
+                    findings.append(("WARN", f"retry.fallbackChains.{role}",
+                                     f"`{roles[role]}` is a `{HYBRID_AFTER}` primary: give it its own chain of "
+                                     f"`{FALLBACK_PRIMARY}` entries only (now {chain if chain is not None else 'inherited'})"))
+            leak = sorted(self.providers - self.scope_allowed - self.fallback_only - {"web", "local"})
+            if leak:
+                findings.append(("WARN", "disabledProviders",
+                                 f"hybrid boundary: {leak} selectable in this scope; unset roles and fallbacks can reach "
+                                 f"them, so add them to disabledProviders"))
 
         default = resolved.get("default")
         if default and effective.get("smol") == effective.get("default"):
@@ -238,6 +268,13 @@ def main():
     ap.add_argument("--fallback-only-scopes", default=os.environ.get("OMP_FALLBACK_ONLY_SCOPES", "fast,balanced,smart"),
                     help="comma-separated preset names where fallback-only providers may appear "
                          "(env OMP_FALLBACK_ONLY_SCOPES; `global` is the global config)")
+    ap.add_argument("--hybrid-scopes",
+                    default=os.environ.get("OMP_HYBRID_SCOPES", "hybrid-fast,hybrid-balanced,hybrid-smart"),
+                    help="comma-separated preset names audited against --hybrid-allowed instead of --allowed, with "
+                         f"fallback-only providers followed by `{HYBRID_AFTER}` entries only and every "
+                         f"`{HYBRID_AFTER}` role on its own `{FALLBACK_PRIMARY}`-only chain (env OMP_HYBRID_SCOPES)")
+    ap.add_argument("--hybrid-allowed", default=os.environ.get("OMP_HYBRID_ALLOWED_PROVIDERS", "cursor,opencode-go"),
+                    help="comma-separated provider IDs allowed in --hybrid-scopes (env OMP_HYBRID_ALLOWED_PROVIDERS)")
     ap.add_argument("--project", help="also apply this directory's .omp/config.yml layer")
     ap.add_argument("--presets-dir", default=str(PRESETS_DIR),
                     help="directory of preset overlays to audit (default ~/.omp/presets; for example a repo checkout)")
@@ -246,12 +283,18 @@ def main():
     allowed = {p.strip() for p in args.allowed.split(",") if p.strip()}
     fallback_only = frozenset(p.strip() for p in args.fallback_only.split(",") if p.strip()) - allowed
     fallback_scopes = frozenset(s.strip() for s in args.fallback_only_scopes.split(",") if s.strip())
+    hybrid_scopes = frozenset(s.strip() for s in args.hybrid_scopes.split(",") if s.strip())
+    hybrid_allowed = frozenset(p.strip() for p in args.hybrid_allowed.split(",") if p.strip())
+    fallback_only -= hybrid_allowed
 
     cwd = args.project or tempfile.mkdtemp(prefix="omp-audit-")
     project_layer = (Path(cwd) / ".omp" / "config.yml").exists()
     print(f"omp: {omp(['--version'], cwd)}")
     print(f"allowed providers: {sorted(allowed)}"
           + (f"; fallback-only: {sorted(fallback_only)} in {sorted(fallback_scopes)}" if fallback_only else ""))
+    if hybrid_scopes:
+        print(f"hybrid scopes {sorted(hybrid_scopes)}: allowed {sorted(hybrid_allowed)}"
+              + (f", fallback-only {sorted(fallback_only)} before `{HYBRID_AFTER}`" if fallback_only else ""))
     print("layers: global ~/.omp/agent/config.yml" + (f" + project {cwd}/.omp/config.yml" if project_layer else ""))
 
     catalog = load_catalog(cwd)
@@ -266,7 +309,7 @@ def main():
     if watchdog:
         print(f"advisor roster files (may name other models): {[str(p) for p in watchdog]}")
 
-    auditor = Auditor(allowed, fallback_only, fallback_scopes)
+    auditor = Auditor(allowed, fallback_only, fallback_scopes, hybrid_scopes, hybrid_allowed)
     total = dict.fromkeys(SEVERITIES, 0)
     base = None
     presets = sorted(Path(args.presets_dir).expanduser().glob("*.yml"))

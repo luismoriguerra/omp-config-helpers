@@ -1,0 +1,108 @@
+# Hybrid balanced (opt-in, added 2026-12-21, owner-approved): balanced.yml's Cursor driver, planner and advisor, with
+# subagents, the prewalk target and utility work on OpenCode Go. Three providers only: Cursor, Anthropic (fallback-only)
+# and OpenCode Go. GitHub Copilot, OpenRouter, nace and every other remote LLM provider are disabled below; no Copilot
+# entry anywhere.
+# Roles: Sonnet 5.5 1M :medium drives (pr-fixes follows it), Opus 5.5 1M :high plans, handles slow work and reviews code,
+# a non-blocking GPT-6.2 Sol 1M :medium advisor reviews from a different family. task and smol run Go DeepSeek V4.1 Flash
+# :high (regular Flash, not FAST); fast, commit, memory, widget and tiny run Go HY4 Flash :low.
+# Prewalk is on, as in balanced.yml: after the todo list and the first edit the session continues on smol, Go Flash
+# :high. Use `omp-hybrid-balanced --no-prewalk` to keep Sonnet throughout.
+# Go: one shared allowance (5-hour limit 20%, weekly 50% of the month); Flash and HY4 Flash have $100 monthly limits.
+# DeepSeek costs 2x on weekdays 01:00-04:00 and 06:00-10:00 UTC and needs Region = Global in Go privacy settings.
+# Not raced or benchmarked as a whole.
+# Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace. Every chat
+# role and its chain is set here, so nothing is inherited from the global config.
+modelRoles:
+  default: cursor/claude-sonnet-5-5-1m:medium
+  pr-fixes: "@default"
+  plan: cursor/claude-opus-5-5-1m:high
+  slow: cursor/claude-opus-5-5-1m:high
+  code-review: cursor/claude-opus-5-5-1m:high
+  # Pinned to default's model as in balanced.yml, so no unset role can auto-resolve to Anthropic or Go.
+  vision: cursor/claude-sonnet-5-5-1m:medium
+  designer: cursor/claude-sonnet-5-5-1m:medium
+  advisor: cursor/gpt-6.2-sol-1m:medium
+  task: opencode-go/deepseek-v4.1-flash:high
+  smol: opencode-go/deepseek-v4.1-flash:high
+  fast: opencode-go/hy4-flash:low
+  commit: opencode-go/hy4-flash:low
+  memory: opencode-go/hy4-flash:low
+  widget: opencode-go/hy4-flash:low
+  # Titles and step captions; omp accepts a chat model for tiny. Replaces the global on-device model in this preset.
+  tiny: opencode-go/hy4-flash:low
+  # Keyless search backend; the global web role points to google-antigravity, which is disabled here.
+  web: web/duckduckgo
+
+defaultThinkingLevel: medium
+
+advisor:
+  enabled: true
+  # never pause the main agent waiting for review
+  syncBacklog: "off"
+
+prewalk:
+  enabled: true
+
+# Boundary: omp has no allow-list, and this array replaces the global one, so it repeats the global entries and disables
+# every remote provider outside the three. anthropic, cursor and opencode-go stay enabled (opencode-zen, Go's sibling, stays
+# disabled); local (on-device) and web (search backends) are not LLM providers. A provider you log in to later is not
+# blocked until you add it here. Which Anthropic credential serves a request and its billing are unverified, as in
+# balanced.yml: check the Claude usage page.
+disabledProviders:
+  - opencode-zen
+  - google-antigravity
+  - github-copilot
+  - openrouter
+  - nace
+  - openai-codex
+  - xai
+  - xai-oauth
+
+# Cursor roles: Cursor primary, then Claude on Anthropic at balanced.yml's choice and effort (fallback-only), then Go.
+# Go roles: their own Cursor reverse fallback (regular Flash and HY4 Flash -> Cursor Ember 1.1 :low), for a depleted Go
+# allowance; they never inherit default's chain. smol has its own chain, so a session that handed off by prewalk still
+# falls back to Cursor. Anthropic was unavailable at the 2026-12-21 refresh, so the Cursor roles then fall from Cursor
+# straight to Go.
+# The advisor's fallbacks (Claude Opus 5, then Go HY4 Flash) never land on default's (Sonnet 5.5, DeepSeek Flash) or
+# plan/slow's (Opus 5.5, Kimi K3.1 Pro) model. Kimi lists low/high/max, regular Flash low/high/max: :medium roles fall
+# back at :high. Static choices: no chain here was benchmarked or seen failing over.
+retry:
+  fallbackChains:
+    default: [anthropic/claude-sonnet-5-5:medium, opencode-go/deepseek-v4.1-flash:high]
+    pr-fixes: [anthropic/claude-sonnet-5-5:medium, opencode-go/deepseek-v4.1-flash:high]
+    vision: [anthropic/claude-sonnet-5-5:medium, opencode-go/deepseek-v4.1-flash:high]
+    designer: [anthropic/claude-sonnet-5-5:medium, opencode-go/deepseek-v4.1-flash:high]
+    plan: [anthropic/claude-opus-5-5:high, opencode-go/kimi-k3.1-pro:high]
+    slow: [anthropic/claude-opus-5-5:high, opencode-go/kimi-k3.1-pro:high]
+    code-review: [anthropic/claude-opus-5-5:high, opencode-go/kimi-k3.1-pro:high]
+    advisor: [anthropic/claude-opus-5:medium, opencode-go/hy4-flash:high]
+    task: [cursor/muse-ember-1.1-1m:low]
+    smol: [cursor/muse-ember-1.1-1m:low]
+    fast: [cursor/muse-ember-1.1-1m:low]
+    commit: [cursor/muse-ember-1.1-1m:low]
+    memory: [cursor/muse-ember-1.1-1m:low]
+    widget: [cursor/muse-ember-1.1-1m:low]
+    tiny: [cursor/muse-ember-1.1-1m:low]
+    # Search backends only, as in the Go presets: the global openai-codex, xai, xai-oauth and google-antigravity LLM
+    # entries are dropped, so web queries never reach them.
+    web:
+      - web/perplexity
+      - web/zai
+      - web/exa
+      - web/tinyfish
+      - web/jina
+      - web/kagi
+      - web/tavily
+      - web/firecrawl
+      - web/brave
+      - web/kimi
+      - web/parallel
+      - web/synthetic
+      - web/searxng
+      - web/startpage
+      - web/duckduckgo
+      - web/ecosia
+      - web/google
+      - web/mojeek
+      - web/public
+      - web/ollama
