@@ -2,13 +2,14 @@
 """Regression checks for audit.py's smol/prewalk, advisor-fallback, fallback-only provider and hybrid-scope logic, run
 against the live omp catalog.
 
-  python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py
+  python3 ~/.claude/skills/omp-config-audit/scripts/test_audit.py [--presets-dir <checkout>/omp/presets]
 
 Each case writes a throwaway overlay, audits it as a scope, and asserts on the findings.
 omp treats a prewalk handoff as a no-op only when model AND thinking level match.
 Without a stored anthropic credential the catalog has no anthropic models; scopes that enable anthropic then get
 simulated anthropic entries (printed as a NOTE), so the fallback-only cases still exercise the ordering rules.
 """
+import argparse
 import importlib.util
 import sys
 import tempfile
@@ -105,6 +106,8 @@ def hy_case(chain, primary=f"{C_SONNET}:medium", role="default", extra="", enabl
             f"retry:\n  fallbackChains:\n    web: [web/duckduckgo]\n    {role}: [{', '.join(chain)}]\n")
 
 
+HYBRID_PRESETS = ("hybrid-fast", "hybrid-balanced", "hybrid-smart")
+TINY = "local/falcon-h1-90m"  # the global on-device tiny model, kept by every hybrid preset
 A_G = [f"{A_SONNET}:medium", f"{G_FLASH}:high"]  # approved hybrid shape: Anthropic first, then Go
 GO_TASK = f"  task: {G_FLASH}:high\n"  # task has no chain in the global config, so it can inherit default's
 
@@ -176,6 +179,10 @@ audit.load_catalog = load_catalog
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--presets-dir", type=Path, default=audit.PRESETS_DIR,
+                    help="preset overlays for the hybrid tiny check (default ~/.omp/presets; for example a repo checkout)")
+    presets_dir = ap.parse_args().presets_dir.expanduser()
     cwd = tempfile.mkdtemp(prefix="omp-audit-test-")
     enabled = Path(cwd) / "enable.yml"
     enabled.write_text(ENABLE)
@@ -231,7 +238,7 @@ def main():
     if SIMULATED:
         print("NOTE  no anthropic models in the live catalog (no stored credential): anthropic entries are simulated")
     extra = audit.Auditor({"github-copilot", "cursor"}, frozenset({"anthropic"}), frozenset({"fast", "balanced", "smart"}),
-                          frozenset({"hybrid-fast", "hybrid-balanced", "hybrid-smart"}),
+                          frozenset(HYBRID_PRESETS),
                           frozenset({"cursor", "opencode-go"}))
     for name, scope, yaml, want, want_sel in FALLBACK_ONLY_CASES:
         overlay = Path(cwd) / "case.yml"
@@ -281,6 +288,19 @@ def main():
         ok = got == want
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  hybrid, {name}: warnings {sorted(got)} (want {sorted(want)})")
+
+    # titles and step captions stay on-device in the hybrid presets, with no remote fallback
+    for name in HYBRID_PRESETS:
+        overlay = presets_dir / f"{name}.yml"
+        if not overlay.exists():
+            print(f"FAIL  hybrid tiny, {name}: {overlay} missing")
+            failures += 1
+            continue
+        tiny = (audit.config_get("modelRoles", cwd, overlay) or {}).get("tiny")
+        chain = (audit.config_get("retry.fallbackChains", cwd, overlay) or {}).get("tiny")
+        ok = tiny == TINY and chain == []
+        failures += not ok
+        print(f"{'PASS' if ok else 'FAIL'}  hybrid tiny, {name}: tiny={tiny!r} chain={chain!r} (want {TINY!r}, [])")
     return 1 if failures else 0
 
 
