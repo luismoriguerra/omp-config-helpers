@@ -2,7 +2,8 @@
 # :high, and HY4 Flash (not Ember) as the advisor. The owner chose FAST on 2026-12-21; regular Flash :max drove it before.
 # Goal: a faster driver than omp-go's, paid for in Go allowance. Not a claim of better quality, or of go-smart/Kimi quality.
 # Trade-off: FAST took 209.64 s in total against 1084.01 s for the old driver, at an estimated 0.181% of the monthly allowance
-# per task against 0.027%: its monthly cap is $20, against $100. That is about 110 such tasks per 5-hour window.
+# per task against 0.027%: FAST's $20 monthly limit, against $100, makes it use the shared Go allowance faster. That is about
+# 110 such tasks per 5-hour window.
 # Driver-only races 2026-12-21 (advisor, retries, fallback and prewalk off, off-peak, two hidden-test tasks x 2 runs per
 # race, 250/250 checks and no timeouts for every driver): Flash :max was the slowest in both; FAST ran only in race 2.
 # Totals, race 2: Flash FAST :high 209.64 s, Muse Ember 1.1 :max 530.94 s, Flash :high 787.74 s, Flash :max 1084.01 s.
@@ -17,10 +18,12 @@
 # each): :max took 1323.40 s in total vs 980.73 s for :high and lost 3 of 4 coding comparisons, at ~0.120% vs ~0.084% of the
 # monthly allowance. It won only the short 256-token bench median (3.229 s vs 3.435 s). So omp-go (:high) is the everyday
 # Go default.
-# Go has one shared allowance; the monthly cap is $100 for regular Flash and $20 for FAST. Those figures are not AA dollars or measured Go burn.
+# Go has one shared allowance. A model's monthly limit ($100 for regular Flash, $20 for FAST) is not a separate budget: it only
+# sets how fast that model uses the shared allowance. Those figures are not AA dollars or measured Go burn.
 # Go-only preset for the $10/month Go plan. Go gives one dollar allowance shared by all models: 5-hour limit = 20%,
-# weekly = 50% of the month. Each model has its own monthly cap (go.monthly_usage); requests/month = cap / cost per
-# request, and in long sessions cache-read price dominates. At 100K context (5K fresh + 95K cached in, 2K out), catalog
+# weekly = 50% of the month. A request costing $X on a model with a $C monthly limit ("cap" below, go.monthly_usage)
+# uses X/C of the month, so requests/month = cap / cost per request if only that model is used, and in long sessions
+# cache-read price dominates. At 100K context (5K fresh + 95K cached in, 2K out), catalog
 # 2026-12-02: hy4-flash $100 cap ~83K req/month, deepseek-v4.1-flash $100 ~45K, glm-5.3-flash $60 ~13K,
 # claude-haiku-5-5 $15 ~6K, glm-5.3 $200 ~5K, kimi-k3.1-pro $60 ~1.2K, qwen4-max $15 ~0.6K. Added 2026-12-21, same formula:
 # muse-ember-1.1 (0.07/0.35, cache read 0.002) $60 ~48K, deepseek-v4.1-flash-fast (0.3/1.2, cache read 0.006) $20 ~4.5K.
@@ -45,7 +48,7 @@ disabledProviders:
   - github-copilot
   - nace
 modelRoles:
-  # DeepSeek V4.1 Flash FAST at :high; 1M context, 0.3/1.2, $20 monthly cap. Fast but heavy on the allowance (header).
+  # DeepSeek V4.1 Flash FAST at :high; 1M context, 0.3/1.2. Fast but heavy on the shared allowance (header).
   default: opencode-go/deepseek-v4.1-flash-fast:high
   # Low-volume, high-stakes roles: Kimi K3.1 Pro (2/10, 1M context and output).
   slow: opencode-go/kimi-k3.1-pro:high
@@ -76,17 +79,21 @@ prewalk:
   enabled: false
 
 # Go-only fallbacks. Every chat chain is overridden: the global chains point to Cursor Claude.
-# The default falls back to HY4 Flash :high (a different lab with the largest cap); fallback behavior was not exercised.
+# The default and pr-fixes fall back to regular Flash :high, then HY4 Flash :high (since 2026-12-21, owner-approved). This covers
+# FAST-specific failures, such as an outage or rate limit on that model, and keeps the driver off HY4 Flash, which is also the
+# advisor, while regular Flash answers. It does not help when the Go allowance runs out (below). Known limit: the advisor also
+# falls back to regular Flash :high, so if FAST and HY4 Flash both fail, driver and advisor share a model. Real failover was
+# not exercised.
 # No Go model serves the search kind, so the web role and chain are limited to web/* search backends: the global
 # openai-codex, xai, xai-oauth and google-antigravity LLM entries are dropped, so web queries never reach them.
 # When the Go allowance is spent every Go model fails; turn on Extra Usage on the Go console page or switch preset.
 retry:
   fallbackChains:
-    default: [opencode-go/hy4-flash:high]
+    default: [opencode-go/deepseek-v4.1-flash:high, opencode-go/hy4-flash:high]
     plan: [opencode-go/glm-5.3:high]
     slow: [opencode-go/glm-5.3:high]
     code-review: [opencode-go/glm-5.3:high]
-    pr-fixes: [opencode-go/hy4-flash:high]
+    pr-fixes: [opencode-go/deepseek-v4.1-flash:high, opencode-go/hy4-flash:high]
     advisor: [opencode-go/deepseek-v4.1-flash:high]
     smol: [opencode-go/deepseek-v4.1-flash:low]
     fast: [opencode-go/hy4-flash:low]
