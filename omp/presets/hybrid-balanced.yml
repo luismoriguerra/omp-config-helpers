@@ -15,8 +15,8 @@
 # 2026-12-21 (owner-approved): the Cursor Opus and Sonnet roles moved from 5.5 1M to their 5.6 1M peers at the same effort
 # after isolated Cursor smokes. Later that day their direct Anthropic 5.5 fallbacks moved to 5.6 at the same effort
 # (owner-approved, after direct Anthropic smokes); the advisor's stays on Opus 5.
-# 2026-12-22 (owner-approved): default, vision and designer moved from Cursor Sonnet 5.6 1M :medium to Cursor Opus 5.6 1M
-# :low, as in balanced.yml. Evidence, Artificial Analysis, 2026-12-22
+# 2026-12-22 (owner-approved): default (pr-fixes follows it) moved from Cursor Sonnet 5.6 1M :medium to Cursor Opus 5.6 1M
+# :low, as in balanced.yml; vision and designer stay on Sonnet. Evidence, Artificial Analysis, 2026-12-22
 # (https://artificialanalysis.ai/api/evaluations/terminalbench-4-1/models): Opus 5.6 :low Intelligence Index 59,
 # Terminal-Bench 4.1 65%, 267 s per Terminal-Bench 4.1 task; Sonnet 5.6 :medium 49, 52%, 256 s. The times are for that
 # benchmark only, not overall time per task. External general benchmarks, not measured through Cursor or on the owner's
@@ -29,9 +29,10 @@ modelRoles:
   plan: cursor/claude-opus-5-6-1m:high
   slow: cursor/claude-opus-5-6-1m:high
   code-review: cursor/claude-opus-5-6-1m:high
-  # Pinned to default's model as in balanced.yml, so no unset role can auto-resolve to Anthropic or Go.
-  vision: cursor/claude-opus-5-6-1m:low
-  designer: cursor/claude-opus-5-6-1m:low
+  # Pinned to Sonnet 5.6 :medium independently of default, as in balanced.yml, so no unset role can auto-resolve to
+  # Anthropic or Go.
+  vision: cursor/claude-sonnet-5-6-1m:medium
+  designer: cursor/claude-sonnet-5-6-1m:medium
   advisor: cursor/gpt-6.2-sol-1m:medium
   task: opencode-go/deepseek-v4.1-flash:high
   smol: opencode-go/deepseek-v4.1-flash:high
@@ -82,8 +83,8 @@ retry:
   fallbackChains:
     default: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
     pr-fixes: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
-    vision: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
-    designer: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
+    vision: [anthropic/claude-sonnet-5-6:medium, opencode-go/deepseek-v4.1-flash:high]
+    designer: [anthropic/claude-sonnet-5-6:medium, opencode-go/deepseek-v4.1-flash:high]
     plan: [anthropic/claude-opus-5-6:high, opencode-go/kimi-k3.1-pro:high]
     slow: [anthropic/claude-opus-5-6:high, opencode-go/kimi-k3.1-pro:high]
     code-review: [anthropic/claude-opus-5-6:high, opencode-go/kimi-k3.1-pro:high]

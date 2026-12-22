@@ -1,8 +1,8 @@
 # Well balanced general purpose: Opus 5.6 :low drives until the first edit, then prewalk hands the session to Ember 1.1;
 # Opus :high plans and handles hard reasoning, Sonnet runs subagents, Ember 1.1 on Cursor does utility work, a GPT
 # advisor reviews from a different model family without blocking.
-# 2026-12-22 (owner-approved): default, vision and designer (pr-fixes follows default) moved from Cursor Sonnet 5.6 1M
-# :medium to Cursor Opus 5.6 1M :low; task stays on Sonnet. Evidence, Artificial Analysis, 2026-12-22
+# 2026-12-22 (owner-approved): default (pr-fixes follows it) moved from Cursor Sonnet 5.6 1M :medium to Cursor Opus 5.6 1M
+# :low; vision, designer and task stay on Sonnet. Evidence, Artificial Analysis, 2026-12-22
 # (https://artificialanalysis.ai/api/evaluations/terminalbench-4-1/models):
 #   Opus 5.6 :low      Intelligence Index 59 | Terminal-Bench 4.1 65%, 267 s per Terminal-Bench 4.1 task
 #   Sonnet 5.6 :medium Intelligence Index 49 | Terminal-Bench 4.1 52%, 256 s per Terminal-Bench 4.1 task
@@ -39,11 +39,11 @@ modelRoles:
   # questions tried @vision, then @default (image-capable), and subagents with no model of their own ran on the
   # session's active model, normally default (Ember after a prewalk handoff; the pin keeps them on Sonnet). task has
   # no effort suffix, so the task agent keeps its own (auto) effort. omp 19.8.2 has no designer consumer; it is
-  # pinned like vision, as in the single-family presets. Since 2026-12-22 vision and designer follow default to Opus
-  # :low, while task stays on Sonnet, so it is no longer default's model.
-  vision: cursor/claude-opus-5-6-1m:low
+  # pinned like vision, as in the single-family presets. Since default moved to Opus :low on 2026-12-22, vision and
+  # designer are pinned to Sonnet 5.6 :medium, and task to Sonnet 5.6, independently of default.
+  vision: cursor/claude-sonnet-5-6-1m:medium
   task: cursor/claude-sonnet-5-6-1m
-  designer: cursor/claude-opus-5-6-1m:low
+  designer: cursor/claude-sonnet-5-6-1m:medium
 
 defaultThinkingLevel: medium
 
@@ -63,9 +63,8 @@ prewalk:
 # The utility roles fall back to Sonnet :low (5.6 on Anthropic, 5.5 on Copilot): it steps up a class on failure, but keeps the 1M context
 # (the 1M variant lists at the same rates as non-1M).
 # The Cursor roles fall back to the same family on Copilot at the same effort, last (the same model until the 2026-12-21
-# Cursor 5.6 upgrade; Copilot keeps 5.5). Exception since 2026-12-22: default, pr-fixes, vision and designer run Opus 5.6
-# at :low but fall back to Copilot Opus 5.5 at :medium on purpose, because Opus 5.5 is weak at :low (Intelligence Index
-# 32 at :low, 45 at :medium; first source above). Until 2026-12-17 the advisor fell back to
+# Cursor 5.6 upgrade; Copilot keeps 5.5). For default and pr-fixes that step is much weaker: Opus 5.5 :low has
+# Intelligence Index 32 against 59 for Opus 5.6 :low (first source above). Until 2026-12-17 the advisor fell back to
 # Cursor gpt-5.6-sol-1m (4/20); Copilot gpt-6.2-sol lists at 2/10, Cursor's gpt-6.2-sol-1m at 0/0 (unpriced, catalog 2026-12-17).
 # plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :xhigh,
 # :max until 2026-12-22).
@@ -87,15 +86,15 @@ disabledProviders:
 
 retry:
   fallbackChains:
-    default: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:medium]
+    default: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:low]
     plan: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high]
     slow: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high]
     advisor: [anthropic/claude-opus-5:medium, github-copilot/gpt-6.2-sol:medium]
     code-review: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high]
-    pr-fixes: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:medium]
-    vision: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:medium]
+    pr-fixes: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:low]
+    vision: [anthropic/claude-sonnet-5-6:medium, github-copilot/claude-sonnet-5.5-1m:medium]
     task: [anthropic/claude-sonnet-5-6, github-copilot/claude-sonnet-5.5-1m]
-    designer: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:medium]
+    designer: [anthropic/claude-sonnet-5-6:medium, github-copilot/claude-sonnet-5.5-1m:medium]
     smol: [anthropic/claude-sonnet-5-6:low, github-copilot/claude-sonnet-5.5-1m:low]
     fast: [anthropic/claude-sonnet-5-6:low, github-copilot/claude-sonnet-5.5-1m:low]
     memory: [anthropic/claude-sonnet-5-6:low, github-copilot/claude-sonnet-5.5-1m:low]
