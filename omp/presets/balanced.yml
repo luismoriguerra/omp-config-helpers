@@ -3,9 +3,11 @@
 # advisor reviews from a different model family without blocking.
 # 2026-12-22 (owner-approved): default, vision and designer (pr-fixes follows default) moved from Cursor Sonnet 5.6 1M
 # :medium to Cursor Opus 5.6 1M :low; task stays on Sonnet. Evidence, Artificial Analysis, 2026-12-22
-# (https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6 and its Terminal-Bench 4.1 data):
-#   Opus 5.6 :low      Intelligence Index 59 | Terminal-Bench 4.1 65% | 267 s per task there
-#   Sonnet 5.6 :medium Intelligence Index 49 | Terminal-Bench 4.1 52% | 256 s per task there
+# (https://artificialanalysis.ai/api/evaluations/terminalbench-4-1/models):
+#   Opus 5.6 :low      Intelligence Index 59 | Terminal-Bench 4.1 65%, 267 s per Terminal-Bench 4.1 task
+#   Sonnet 5.6 :medium Intelligence Index 49 | Terminal-Bench 4.1 52%, 256 s per Terminal-Bench 4.1 task
+# The times are for Terminal-Bench 4.1 only, not overall time per task. Opus 5.6 :low costs $1.42 per Intelligence Index
+# task (https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6).
 # External general benchmarks, not measured through Cursor or on the owner's repos. Only isolated smokes ran here.
 # Utility work moved from Haiku 5.5 to muse-ember-1.1-1m:low on 2026-12-10. Evidence is the smol/prewalk path only
 # (controlled interleaved A/B, 3 runs each, 32 tests, Sonnet default with prewalk on): Ember 96/96 and Haiku 96/96
@@ -63,7 +65,7 @@ prewalk:
 # The Cursor roles fall back to the same family on Copilot at the same effort, last (the same model until the 2026-12-21
 # Cursor 5.6 upgrade; Copilot keeps 5.5). Exception since 2026-12-22: default, pr-fixes, vision and designer run Opus 5.6
 # at :low but fall back to Copilot Opus 5.5 at :medium on purpose, because Opus 5.5 is weak at :low (Intelligence Index
-# 32 at :low, 45 at :medium; same source as above). Until 2026-12-17 the advisor fell back to
+# 32 at :low, 45 at :medium; first source above). Until 2026-12-17 the advisor fell back to
 # Cursor gpt-5.6-sol-1m (4/20); Copilot gpt-6.2-sol lists at 2/10, Cursor's gpt-6.2-sol-1m at 0/0 (unpriced, catalog 2026-12-17).
 # plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :xhigh,
 # :max until 2026-12-22).

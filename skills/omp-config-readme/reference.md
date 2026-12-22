@@ -204,16 +204,24 @@ Extensions add custom roles. In this setup those are `code-review`, `pr-fixes`, 
 ## 7. Why the setup looks like this (as of 2026-11-04)
 
 - **Opus 5.6 `:low` drives the balanced presets; global plan at `:xhigh` (2026-12-22; owner-approved):** in balanced and hybrid-balanced, `default` (so `pr-fixes` too), `vision` and `designer` moved from `cursor/claude-sonnet-5-6-1m:medium` to `cursor/claude-opus-5-6-1m:low`. Their chains and `pr-fixes`' now start with `anthropic/claude-opus-5-6:low`, then `github-copilot/claude-opus-5.5-1m:medium` in balanced and `opencode-go/deepseek-v4.1-flash:high` in hybrid-balanced. The global `plan` moved from `cursor/claude-opus-5-6-1m:max` to `:xhigh`, and its Copilot Opus 5.5 fallback from `:max` to `:xhigh`. `task` and its chain stay as they were (Sonnet in balanced, Go Flash in hybrid-balanced), and so does every other role, chain, setting and preset.
-  - **Evidence (Artificial Analysis, 2026-12-22: https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6, its Terminal-Bench 4.1 data and its model pages):** external general benchmarks, not measured through Cursor or on the owner's repos.
+  - **Evidence (Artificial Analysis, 2026-12-22):** external general benchmarks, not measured through Cursor or on the owner's repos.
 
-    | Model and effort | Intelligence Index | Terminal-Bench 4.1 | Time | Cost per index task |
-    |---|---|---|---|---|
-    | Opus 5.6 `:low` | 59 | 65% | 267 s per Terminal-Bench task | |
-    | Sonnet 5.6 `:medium` | 49 | 52% | 256 s per Terminal-Bench task | |
-    | Opus 5.6 `:xhigh` | 62 | | 8.8 min per index task | $3.48 (the article text says $3.35) |
-    | Opus 5.6 `:max` | 65 | | 25.9 min per index task | $11.56 |
-    | Opus 5.5 `:low` | 32 | | | |
-    | Opus 5.5 `:medium` | 45 | | | |
+    | Model and effort | Intelligence Index | Terminal-Bench 4.1 score | Time per Terminal-Bench 4.1 task |
+    |---|---|---|---|
+    | Opus 5.6 `:low` | 59 | 65% | 267 s |
+    | Sonnet 5.6 `:medium` | 49 | 52% | 256 s |
+    | Opus 5.5 `:low` | 32 | | |
+    | Opus 5.5 `:medium` | 45 | | |
+
+    Source: https://artificialanalysis.ai/api/evaluations/terminalbench-4-1/models. The times are for Terminal-Bench 4.1 only, not overall time per task.
+
+    | Model and effort | Intelligence Index | Cost per Intelligence Index task | Time per Intelligence Index task |
+    |---|---|---|---|
+    | Opus 5.6 `:low` | 59 | $1.42 (article) | |
+    | Opus 5.6 `:xhigh` | 62 | $3.35 (article) | 8.8 min (chart) |
+    | Opus 5.6 `:max` | 65 | $11.56 (chart) | 25.9 min (chart) |
+
+    Article: https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6. Chart: the Cost per Task and Time per Task charts on https://artificialanalysis.ai/models/claude-opus-5-6; that cost chart reads slightly higher than the article ($3.48 for `:xhigh`).
 
   - **Effort exception:** the Copilot step runs one effort above its primary on purpose, because Opus 5.5 is weak at `:low`. Every other Claude fallback in balanced keeps its primary's effort.
   - **Prewalk is unchanged:** after the first edit the session still moves to `smol` (Ember 1.1 in balanced, Go DeepSeek V4.1 Flash in hybrid-balanced), so Opus `:low` drives only the part before it unless you launch with `--no-prewalk`.
