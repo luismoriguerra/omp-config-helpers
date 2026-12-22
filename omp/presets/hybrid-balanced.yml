@@ -2,29 +2,35 @@
 # subagents, the prewalk target and utility work on OpenCode Go. Three providers only: Cursor, Anthropic (fallback-only)
 # and OpenCode Go. GitHub Copilot, OpenRouter, nace and every other remote LLM provider are disabled below; no Copilot
 # entry anywhere.
-# Roles: Sonnet 5.6 1M :medium drives (pr-fixes follows it), Opus 5.6 1M :high plans, handles slow work and reviews code,
+# Roles: Opus 5.6 1M :low drives (pr-fixes follows it), Opus 5.6 1M :high plans, handles slow work and reviews code,
 # a non-blocking GPT-6.2 Sol 1M :medium advisor reviews from a different family. task and smol run Go DeepSeek V4.1 Flash
 # :high (regular Flash, not FAST); fast, commit, memory and widget run Go HY4 Flash :low; tiny stays on the global
 # on-device model.
 # Prewalk is on, as in balanced.yml: after the todo list and the first edit the session continues on smol, Go Flash
-# :high. Use `omp-hybrid-balanced --no-prewalk` to keep Sonnet throughout.
+# :high, so Opus :low drives only the part before the handoff. Use `omp-hybrid-balanced --no-prewalk` to keep Opus :low
+# throughout.
 # Go: one shared allowance (5-hour limit 20%, weekly 50% of the month); Flash and HY4 Flash have $100 monthly limits.
 # DeepSeek costs 2x on weekdays 01:00-04:00 and 06:00-10:00 UTC and needs Region = Global in Go privacy settings.
 # Not raced or benchmarked as a whole.
 # 2026-12-21 (owner-approved): the Cursor Opus and Sonnet roles moved from 5.5 1M to their 5.6 1M peers at the same effort
 # after isolated Cursor smokes. Later that day their direct Anthropic 5.5 fallbacks moved to 5.6 at the same effort
 # (owner-approved, after direct Anthropic smokes); the advisor's stays on Opus 5.
+# 2026-12-22 (owner-approved): default, vision and designer moved from Cursor Sonnet 5.6 1M :medium to Cursor Opus 5.6 1M
+# :low, as in balanced.yml. Evidence, Artificial Analysis, 2026-12-22
+# (https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6 and its Terminal-Bench 4.1 data): Opus 5.6 :low
+# Intelligence Index 59, Terminal-Bench 4.1 65%, 267 s per task there; Sonnet 5.6 :medium 49, 52%, 256 s. External general
+# benchmarks, not measured through Cursor or on the owner's repos. Only isolated smokes ran here.
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace. Every chat
 # role and its chain is set here, so nothing is inherited from the global config.
 modelRoles:
-  default: cursor/claude-sonnet-5-6-1m:medium
+  default: cursor/claude-opus-5-6-1m:low
   pr-fixes: "@default"
   plan: cursor/claude-opus-5-6-1m:high
   slow: cursor/claude-opus-5-6-1m:high
   code-review: cursor/claude-opus-5-6-1m:high
   # Pinned to default's model as in balanced.yml, so no unset role can auto-resolve to Anthropic or Go.
-  vision: cursor/claude-sonnet-5-6-1m:medium
-  designer: cursor/claude-sonnet-5-6-1m:medium
+  vision: cursor/claude-opus-5-6-1m:low
+  designer: cursor/claude-opus-5-6-1m:low
   advisor: cursor/gpt-6.2-sol-1m:medium
   task: opencode-go/deepseek-v4.1-flash:high
   smol: opencode-go/deepseek-v4.1-flash:high
@@ -67,15 +73,16 @@ disabledProviders:
 # allowance; they never inherit default's chain. smol has its own chain, so a session that handed off by prewalk still
 # falls back to Cursor. Anthropic was unavailable at the first 2026-12-21 refresh; the owner logged in again later
 # that day.
-# The advisor's fallbacks (Claude Opus 5, then Go HY4 Flash) never land on default's (Sonnet 5.6, DeepSeek Flash) or
-# plan/slow's (Opus 5.6, Kimi K3.1 Pro) model. Kimi lists low/high/max, regular Flash low/high/max: :medium roles fall
-# back at :high. Static choices: no chain here was benchmarked or seen failing over.
+# The advisor's fallbacks (Claude Opus 5, then Go HY4 Flash) never land on default's (Opus 5.6, DeepSeek Flash) or
+# plan/slow's (Opus 5.6, Kimi K3.1 Pro) model. default was Sonnet 5.6 until 2026-12-22. Kimi lists low/high/max, regular
+# Flash low/high/max: :medium roles fall back at :high, and the Opus :low roles keep Flash :high, a smaller model.
+# Static choices: no chain here was benchmarked or seen failing over.
 retry:
   fallbackChains:
-    default: [anthropic/claude-sonnet-5-6:medium, opencode-go/deepseek-v4.1-flash:high]
-    pr-fixes: [anthropic/claude-sonnet-5-6:medium, opencode-go/deepseek-v4.1-flash:high]
-    vision: [anthropic/claude-sonnet-5-6:medium, opencode-go/deepseek-v4.1-flash:high]
-    designer: [anthropic/claude-sonnet-5-6:medium, opencode-go/deepseek-v4.1-flash:high]
+    default: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
+    pr-fixes: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
+    vision: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
+    designer: [anthropic/claude-opus-5-6:low, opencode-go/deepseek-v4.1-flash:high]
     plan: [anthropic/claude-opus-5-6:high, opencode-go/kimi-k3.1-pro:high]
     slow: [anthropic/claude-opus-5-6:high, opencode-go/kimi-k3.1-pro:high]
     code-review: [anthropic/claude-opus-5-6:high, opencode-go/kimi-k3.1-pro:high]
