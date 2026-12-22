@@ -11,7 +11,9 @@
 # Go has one shared allowance (5-hour limit 20%, weekly 50% of the month); a model's monthly limit only sets how fast that
 # model uses it. At the raced rate a task of that size costs 0.34-0.74%, about 27-58 tasks per 5-hour window.
 # DeepSeek (advisor and smol fallbacks) needs Region = Global in Go privacy settings; its zero-retention agreement runs
-# through 2026-12-31. Claude Haiku 5.5 on Go keeps requests 30 days (Anthropic policy); every other model here is 0-day.
+# through 2026-12-31. Muse Ember 1.1 on Go keeps requests 30 days (no training); every other model here is 0-day. Ember is
+# the advisor, so what the advisor sees (prompts, agent output, tool results) is kept 30 days; HY4 Flash, the advisor until
+# 2026-12-21, keeps nothing. The owner approved this.
 # Overlay on top of ~/.omp/agent/config.yml: modelRoles and fallbackChains deep-merge, other keys replace.
 # Provider boundary: omp has no allow-list, only disabledProviders, which replaces the global list in an overlay. So this
 # repeats the global entries and disables every other remote provider omp currently sees (cursor, github-copilot,
@@ -36,14 +38,14 @@ modelRoles:
   pr-fixes: "@default"
   # smol carries subagent volume: hy4-flash has the lowest price (0.07/0.281) and uses the allowance slowest.
   smol: opencode-go/hy4-flash:low
-  # Rare utility calls where latency shows: Haiku 5.5 at 272 tok/s.
-  fast: opencode-go/claude-haiku-5-5:low
-  memory: opencode-go/claude-haiku-5-5:low
-  widget: opencode-go/claude-haiku-5-5:low
-  commit: opencode-go/claude-haiku-5-5:low
-  # Different lab from the Kimi driver; makes ~1.1 calls per driver call, so it stays on the cheapest Go model.
-  # Review quality is unmeasured.
-  advisor: opencode-go/hy4-flash:high
+  # Rare utility calls: Muse Ember 1.1 since 2026-12-21 (Haiku 5.5 before), for the allowance, not speed; bench in go.yml.
+  fast: opencode-go/muse-ember-1.1:low
+  memory: opencode-go/muse-ember-1.1:low
+  widget: opencode-go/muse-ember-1.1:low
+  commit: opencode-go/muse-ember-1.1:low
+  # Different lab from the Kimi driver; makes ~1.1 calls per driver call, so it needs a model that uses the allowance slowly.
+  # Ember since 2026-12-21 (~1.7x hy4-flash's allowance per request at 100K context). Review quality is unmeasured.
+  advisor: opencode-go/muse-ember-1.1:high
   # Keyless search backend; the global web role points to google-antigravity, which is outside Go.
   web: web/duckduckgo
 
