@@ -1,7 +1,7 @@
 modelRoles:
   default: cursor/claude-opus-5-6-1m:medium
   slow: cursor/claude-opus-5-6-1m:high
-  plan: cursor/claude-opus-5-6-1m:max
+  plan: cursor/claude-opus-5-6-1m:xhigh
   smol: cursor/claude-haiku-5-5-1m:low
   tiny: local/falcon-h1-90m
   memory: cursor/claude-haiku-5-5-1m:low
@@ -28,7 +28,7 @@ retry:
     slow:
       - github-copilot/claude-opus-5.5-1m:high
     plan:
-      - github-copilot/claude-opus-5.5-1m:max
+      - github-copilot/claude-opus-5.5-1m:xhigh
     advisor:
       - github-copilot/gpt-6.2-sol:high
     smol:

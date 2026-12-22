@@ -1,5 +1,14 @@
-# Well balanced general purpose: Sonnet drives, Opus plans and handles hard reasoning,
-# Ember 1.1 on Cursor does utility work, a GPT advisor reviews from a different model family without blocking.
+# Well balanced general purpose: Opus 5.6 :low drives until the first edit, then prewalk hands the session to Ember 1.1;
+# Opus :high plans and handles hard reasoning, Sonnet runs subagents, Ember 1.1 on Cursor does utility work, a GPT
+# advisor reviews from a different model family without blocking.
+# 2026-12-22 (owner-approved): default (pr-fixes follows it) moved from Cursor Sonnet 5.6 1M :medium to Cursor Opus 5.6 1M
+# :low; vision, designer and task stay on Sonnet. Evidence, Artificial Analysis, 2026-12-22
+# (https://artificialanalysis.ai/api/evaluations/terminalbench-4-1/models):
+#   Opus 5.6 :low      Intelligence Index 59 | Terminal-Bench 4.1 65%, 267 s per Terminal-Bench 4.1 task
+#   Sonnet 5.6 :medium Intelligence Index 49 | Terminal-Bench 4.1 52%, 256 s per Terminal-Bench 4.1 task
+# The times are for Terminal-Bench 4.1 only, not overall time per task. Opus 5.6 :low costs $1.42 per Intelligence Index
+# task (https://artificialanalysis.ai/articles/claude-opus-5-6-and-sonnet-5-6).
+# External general benchmarks, not measured through Cursor or on the owner's repos. Only isolated smokes ran here.
 # Utility work moved from Haiku 5.5 to muse-ember-1.1-1m:low on 2026-12-10. Evidence is the smol/prewalk path only
 # (controlled interleaved A/B, 3 runs each, 32 tests, Sonnet default with prewalk on): Ember 96/96 and Haiku 96/96
 # passes, wall mean 51.3 s vs 50.7 s (no speed claim either way), driver cost $0.0137 vs $0.0198 per run.
@@ -15,7 +24,7 @@
 # that day the direct Anthropic Opus and Sonnet 5.5 fallbacks moved to 5.6 at the same effort (owner-approved, after direct
 # Anthropic smokes); the advisor's stays on Opus 5.
 modelRoles:
-  default: cursor/claude-sonnet-5-6-1m:medium
+  default: cursor/claude-opus-5-6-1m:low
   slow: cursor/claude-opus-5-6-1m:high
   plan: cursor/claude-opus-5-6-1m:high
   smol: cursor/muse-ember-1.1-1m:low
@@ -30,7 +39,8 @@ modelRoles:
   # questions tried @vision, then @default (image-capable), and subagents with no model of their own ran on the
   # session's active model, normally default (Ember after a prewalk handoff; the pin keeps them on Sonnet). task has
   # no effort suffix, so the task agent keeps its own (auto) effort. omp 19.8.2 has no designer consumer; it is
-  # pinned like vision, as in the single-family presets.
+  # pinned like vision, as in the single-family presets. Since default moved to Opus :low on 2026-12-22, vision and
+  # designer are pinned to Sonnet 5.6 :medium, and task to Sonnet 5.6, independently of default.
   vision: cursor/claude-sonnet-5-6-1m:medium
   task: cursor/claude-sonnet-5-6-1m
   designer: cursor/claude-sonnet-5-6-1m:medium
@@ -42,8 +52,9 @@ advisor:
   # never pause the main agent waiting for review
   syncBacklog: "off"
 
-# hand off from Sonnet to smol (Ember 1.1 :low) after the todo list exists and the first edit lands;
-# the rest of the session runs on Ember. Use `omp-balanced --no-prewalk` to keep Sonnet throughout.
+# hand off from Opus :low to smol (Ember 1.1 :low) after the todo list exists and the first edit lands;
+# the rest of the session runs on Ember, so Opus :low drives only the part before the handoff.
+# Use `omp-balanced --no-prewalk` to keep Opus :low throughout.
 prewalk:
   enabled: true
 
@@ -52,14 +63,17 @@ prewalk:
 # The utility roles fall back to Sonnet :low (5.6 on Anthropic, 5.5 on Copilot): it steps up a class on failure, but keeps the 1M context
 # (the 1M variant lists at the same rates as non-1M).
 # The Cursor roles fall back to the same family on Copilot at the same effort, last (the same model until the 2026-12-21
-# Cursor 5.6 upgrade; Copilot keeps 5.5). Until 2026-12-17 the advisor fell back to
+# Cursor 5.6 upgrade; Copilot keeps 5.5). For default and pr-fixes that step is much weaker: Opus 5.5 :low has
+# Intelligence Index 32 against 59 for Opus 5.6 :low (first source above). Until 2026-12-17 the advisor fell back to
 # Cursor gpt-5.6-sol-1m (4/20); Copilot gpt-6.2-sol lists at 2/10, Cursor's gpt-6.2-sol-1m at 0/0 (unpriced, catalog 2026-12-17).
-# plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :max).
+# plan/slow get their own chains so they no longer inherit the global ones (global plan falls back at :xhigh,
+# :max until 2026-12-22).
 # Every chain's first fallback is Claude on Anthropic (intended for the Claude Enterprise login) at the same effort, ahead
 # of Copilot (owner's order since 2026-12-18; until then Anthropic came last). Anthropic's Claude 5.6 selectors are
 # 1M context, 128K output, low..max. Anthropic serves no GPT, so the advisor's first fallback is Claude Opus 5 :medium
-# (1M, 128K, low..max): the same family as the driver, but a different model from the Sonnet 5.6 driver, the
-# Opus 5.6 planner and their fallbacks (5.6 on Anthropic, 5.5 on Copilot), so no failover puts the reviewer on the model it reviews.
+# (1M, 128K, low..max): the same family as the driver, but a different model from the Opus 5.6 driver and planner (the
+# driver was Sonnet 5.6 until 2026-12-22) and their fallbacks (Opus 5.6 on Anthropic, Opus 5.5 on Copilot), so no
+# failover puts the reviewer on the model it reviews. It is an older Opus, so that step is less independent than GPT.
 # Prewalk is unchanged: after the handoff, smol (Ember) falls back to Sonnet.
 # Anthropic is enabled for fast, balanced and smart only: this array replaces the global list (which keeps anthropic
 # disabled) in this overlay, so it repeats every other global entry; keep it in sync when the global list changes.
@@ -72,12 +86,12 @@ disabledProviders:
 
 retry:
   fallbackChains:
-    default: [anthropic/claude-sonnet-5-6:medium, github-copilot/claude-sonnet-5.5-1m:medium]
+    default: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:low]
     plan: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high]
     slow: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high]
     advisor: [anthropic/claude-opus-5:medium, github-copilot/gpt-6.2-sol:medium]
     code-review: [anthropic/claude-opus-5-6:high, github-copilot/claude-opus-5.5-1m:high]
-    pr-fixes: [anthropic/claude-sonnet-5-6:medium, github-copilot/claude-sonnet-5.5-1m:medium]
+    pr-fixes: [anthropic/claude-opus-5-6:low, github-copilot/claude-opus-5.5-1m:low]
     vision: [anthropic/claude-sonnet-5-6:medium, github-copilot/claude-sonnet-5.5-1m:medium]
     task: [anthropic/claude-sonnet-5-6, github-copilot/claude-sonnet-5.5-1m]
     designer: [anthropic/claude-sonnet-5-6:medium, github-copilot/claude-sonnet-5.5-1m:medium]
