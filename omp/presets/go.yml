@@ -5,8 +5,9 @@
 #   hy4-flash $100 cap ~83K req/month, deepseek-v4.1-flash $100 ~45K, glm-5.3-flash $60 ~13K, claude-haiku-5-5 $15 ~6K,
 #   glm-5.3 $200 ~5K, kimi-k3.1-pro $60 ~1.2K, qwen4-max $15 ~0.6K.
 #   Added 2026-12-21, same formula: muse-ember-1.1 (0.07/0.35, cache read 0.002) $60 cap ~48K req/month.
-# So the high-volume roles (default, smol, advisor) sit on models that use the allowance slowly and the expensive Kimi only
-# plans/reviews.
+#   Added 2026-12-28, same formula: kimi-k3.2-flash (0.30/1.20, cache read 0.006) $15 cap ~3.4K req/month.
+# So the high-volume roles (default, smol, advisor) sit on models that use the allowance slowly and Kimi K3.2 Flash only
+# plans/reviews (Kimi K3.1 Pro until 2026-12-28).
 # omp bench 2026-12-02 (opencode-go, :high, 2 runs): deepseek-v4.1-flash 1.1s TTFT / 71 tok/s, hy4-flash 1.4s / 77,
 # kimi-k3.1-pro 1.8s / 61, glm-5.3 4.2s / 27, glm-5.3-flash 0.9s / 35, claude-haiku-5-5 :low 0.5s / 272.
 # Driver-only race 2026-12-14 (advisor off, off-peak, two hidden-test tasks x 2 runs, 250/250 checks for every driver): this
@@ -39,10 +40,13 @@ modelRoles:
   # Stable alias: the Go catalog maps it to deepseek/deepseek-v4.1-flash-1214 as of 2026-12-14 (earlier revision 1017); no
   # dated suffix is pinned, so the selector follows the alias.
   default: opencode-go/deepseek-v4.1-flash:high
-  # Low-volume, high-stakes roles: Kimi K3.1 Pro (2/10, 1M context and output).
-  slow: opencode-go/kimi-k3.1-pro:high
-  plan: opencode-go/kimi-k3.1-pro:high
-  code-review: opencode-go/kimi-k3.1-pro:high
+  # Low-volume, high-stakes roles: Kimi K3.2 Flash (0.30/1.20, cache read 0.006, $15 cap, 1M context and output) since
+  # 2026-12-28, owner's choice; Kimi K3.1 Pro (2/10, cache read 0.20, $60 cap) before. For the same tokens it uses about 40%
+  # less allowance on fresh input, 52% less on output and 88% less on cache reads. Its planning and review quality is
+  # unverified: it was not in the 2026-12-21 driver races.
+  slow: opencode-go/kimi-k3.2-flash:high
+  plan: opencode-go/kimi-k3.2-flash:high
+  code-review: opencode-go/kimi-k3.2-flash:high
   pr-fixes: "@default"
   # smol carries subagent volume: hy4-flash has the largest cap ($100) and the lowest price (0.07/0.281).
   smol: opencode-go/hy4-flash:low
