@@ -18,7 +18,7 @@ This setup is based on my post [omp Model Roles Are Preferences, Not Boundaries:
 - **`modelRoles` is a preference, not an allowlist.** Unset roles auto-resolve from any authenticated provider, so the config and presets pin every role they care about.
 - **`disabledProviders` is the boundary.** It is a denylist you maintain, and arrays replace across layers, so a preset or project file that sets it drops the global list.
 - **Layers merge.** Presets are `--config` overlays: `modelRoles` and `retry.fallbackChains` deep-merge with the global config, scalars and arrays replace.
-- **The advisor is a data-egress decision.** It receives prompts, output, and tool results, so it stays inside the allowed providers (Cursor and Copilot; since 2026-12-18 the fast, balanced and smart presets add Anthropic as the first fallback, before Copilot).
+- **The advisor is a data-egress decision.** It receives prompts, output, and tool results. In the active direct-Anthropic `claude*` presets and the Go presets it stays on Anthropic or OpenCode Go respectively; the global config still uses Cursor. (Historical: the deprecated fast, balanced and smart presets added Anthropic as a fallback before Copilot.)
 - **Verify instead of trusting the YAML.** `omp-config-audit` and the smoke test in its skill implement the post's checks: effective config, catalog, and which provider actually answered.
 
 ## What is tracked
@@ -28,8 +28,8 @@ Defined in [`manifest.txt`](manifest.txt):
 | Live path | Repo path |
 |---|---|
 | `~/.omp/agent/config.yml` | `omp/config.yml` |
-| `~/.omp/presets/` (`fast`, `smart`, `balanced`, `openai`, `go`, `go-fast`, `go-smart`, `go-cheap`, `claude`, `claude-cheap`, `claude-smart`, `omp-presets.sh`) | `omp/presets/` |
-| deprecated presets (not mirrored by `manifest.txt`; removed from `omp/presets/` and `~/.omp/presets/` on 2026-12-29) | `omp/deprecated-presets/` (`anthropic`, `gemini`, `hybrid-fast`, `hybrid-balanced`, `hybrid-smart`) |
+| `~/.omp/presets/` (`go`, `go-fast`, `go-smart`, `go-cheap`, `claude`, `claude-cheap`, `claude-smart`, `omp-presets.sh`) | `omp/presets/` |
+| deprecated presets (not mirrored by `manifest.txt`; removed from `omp/presets/` and `~/.omp/presets/` on 2026-12-29) | `omp/deprecated-presets/` (`anthropic`, `gemini`, `hybrid-fast`, `hybrid-balanced`, `hybrid-smart`, `fast`, `balanced`, `smart`, `openai`) |
 | `~/.claude/skills/omp-config-audit/` | `skills/omp-config-audit/` |
 | `~/.claude/skills/omp-config-readme/` | `skills/omp-config-readme/` |
 | `~/.claude/skills/omp-model-refresh/` | `skills/omp-model-refresh/` |
@@ -83,28 +83,28 @@ Then wire the preset shell functions (they are restored to `~/.omp/presets/omp-p
 echo 'source "$HOME/.omp/presets/omp-presets.sh"' >> ~/.zshrc
 ```
 
-Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. The tracked `fast`, `balanced` and `smart` presets fall back from their Cursor primaries to Claude on Anthropic first, then to Copilot, and enable `anthropic` in their own `disabledProviders`. That Anthropic fallback is configured since 2026-12-18 in those three presets only (the global config keeps `anthropic` disabled), and their `vision`, `task` and `designer` roles are pinned to their Cursor default model (under the Opus defaults, all three stay on Cursor Sonnet in `balanced`, and `task` does in `smart`) so the re-enabled provider cannot change them. The owner tested direct Anthropic responses separately. End-to-end failover from Cursor into Anthropic and on to Copilot, which Anthropic credential serves a request and billing to the Claude Enterprise seat are unverified: omp cannot pin the credential or billing route, and besides the stored `omp login anthropic` login a runtime `--api-key`, a `models.yml` key, `ANTHROPIC_*` environment variables or `.env` files can supply one. Check the Claude usage page to see where these requests bill.
+Log in to your providers in omp again: credentials live in omp's databases and are never in this repo. The now-deprecated `fast`, `balanced` and `smart` presets (moved to `omp/deprecated-presets/` on 2026-12-29; historical description) fall back from their Cursor primaries to Claude on Anthropic first, then to Copilot, and enable `anthropic` in their own `disabledProviders`. That Anthropic fallback is configured since 2026-12-18 in those three presets only (the global config keeps `anthropic` disabled), and their `vision`, `task` and `designer` roles are pinned to their Cursor default model (under the Opus defaults, all three stay on Cursor Sonnet in `balanced`, and `task` does in `smart`) so the re-enabled provider cannot change them. The owner tested direct Anthropic responses separately. End-to-end failover from Cursor into Anthropic and on to Copilot, which Anthropic credential serves a request and billing to the Claude Enterprise seat are unverified: omp cannot pin the credential or billing route, and besides the stored `omp login anthropic` login a runtime `--api-key`, a `models.yml` key, `ANTHROPIC_*` environment variables or `.env` files can supply one. Check the Claude usage page to see where these requests bill.
 
-**Deprecated on 2026-12-29** (owner direction: start deprecating Cursor): `anthropic`, `gemini`, `hybrid-fast`, `hybrid-balanced` and `hybrid-smart` moved to `omp/deprecated-presets/` in the repo and `~/.omp/presets-deprecated/` on this machine, and their named functions and `ompp` entries were removed from `omp-presets.sh`. They are no longer part of `manifest.txt` mirroring. Historical notes: the hybrid presets (added 2026-12-21) paired Cursor drivers/advisors with OpenCode Go subagents and utilities; `anthropic.yml` ran Claude models through Cursor (not the direct Anthropic account), whereas the direct Anthropic Enterprise presets are now `claude.yml` (`omp-claude`), `claude-cheap.yml` (`omp-claude-cheap`) and `claude-smart.yml` (`omp-claude-smart`). Those three use `anthropic/*` for every model role and chat fallback (`tier.anthropic: none` and `retry.usageAwareFallback: false` included; `tiny` local and `web` keyless DuckDuckGo). They enforce the `anthropic` **provider**, **not** Enterprise-account-only exclusivity: OMP cannot pin which Anthropic credential serves a request, so a second stored Anthropic OAuth login (for example a personal account), `--api-key`, `models.yml` or `ANTHROPIC_*` env keys could serve requests from the first call onward. Do not add a personal Anthropic login expecting these presets to stay on Enterprise; verify in the organization's Claude usage records whether usage bills to included seat quota or Claude Extra Usage.
+**Deprecated on 2026-12-29** (owner direction: start deprecating Cursor): batch 1 `anthropic`, `gemini`, `hybrid-fast`, `hybrid-balanced` and `hybrid-smart`, and batch 2 `fast`, `balanced`, `smart` and `openai` moved to `omp/deprecated-presets/` in the repo and `~/.omp/presets-deprecated/` on this machine, and their named functions (`omp-fast`, `omp-balanced`, `omp-smart`, `omp-openai`, `omp-anthropic`, `omp-gemini`, `omp-hybrid-*`) were removed from `omp-presets.sh` (`ompp` is now documented for the active presets, though it can still open any overlay path present in `~/.omp/presets/`). They are no longer part of `manifest.txt` mirroring. The global `~/.omp/agent/config.yml` still contains Cursor roles, so `command omp` and non-interactive scripts still use Cursor until it is migrated too. Historical notes: the hybrid presets (added 2026-12-21) paired Cursor drivers/advisors with OpenCode Go subagents and utilities; `anthropic.yml` ran Claude models through Cursor (not the direct Anthropic account), whereas the direct Anthropic Enterprise presets are now `claude.yml` (`omp-claude`), `claude-cheap.yml` (`omp-claude-cheap`) and `claude-smart.yml` (`omp-claude-smart`). Those three use `anthropic/*` for every model role and chat fallback (`tier.anthropic: none` and `retry.usageAwareFallback: false` included; `tiny` local and `web` keyless DuckDuckGo). They enforce the `anthropic` **provider**, **not** Enterprise-account-only exclusivity: OMP cannot pin which Anthropic credential serves a request, so a second stored Anthropic OAuth login (for example a personal account), `--api-key`, `models.yml` or `ANTHROPIC_*` env keys could serve requests from the first call onward. Do not add a personal Anthropic login expecting these presets to stay on Enterprise; verify in the organization's Claude usage records whether usage bills to included seat quota or Claude Extra Usage.
 
 For reference, all three `claude*` presets use **Sonnet, Opus and Fable only** (no Haiku in roles or fallback chains; `tiny` local, `web` keyless DuckDuckGo): `claude.yml` drives common work on Sonnet 5.6 `:medium` with Opus 5.6 `:high` planning/review and a Fable 5.2 `:medium` advisor; `claude-smart.yml` drives on Opus 5.6 `:high` with Fable 5.2 `:high` planning/slow and a Sonnet 5.6 `:high` advisor; `claude-cheap.yml` drives on Sonnet 5.6 `:low` with Sonnet 5.6 utilities and `:high` planning/review and advisor off (Fable is kept out of `cheap` for cost). Fable 5.2 lists $8/$40 per 1M on Anthropic (2× Opus 5.6, 4× Sonnet 5.6). Dropping Haiku raises per-token cost of small roles, and `cheap` quality/cost per completed long task at `:low` driver effort is unmeasured.
 
 Machine-specific roles (for example `tiny: local/falcon-h1-90m`, which needs the local model) may need editing after a restore.
 
-Use `omp-go commit [flags]` or `ompp go commit [flags]` for Go diffs; substitute `go-fast`, `go-smart`, `go-cheap` or another preset as needed. Put `commit` first and any flags after it. The optional zsh wrapper below passes `commit` through `PI_CONFIG_FILES` for this machine's `claude.yml` (because omp drops `--config` before `commit`), so interactive `omp commit` stays on the daily preset too. To activate updated named functions in an existing shell, run `source "$HOME/.omp/presets/omp-presets.sh"`.
+Use `omp-go commit [flags]` or `ompp go commit [flags]` for Go diffs; substitute `go-fast`, `go-smart`, `go-cheap` or another preset as needed. Put `commit` first and any flags after it. The optional zsh wrapper below passes `commit` through `PI_CONFIG_FILES` for this machine's `claude-cheap.yml` (because omp drops `--config` before `commit`), so interactive `omp commit` stays on the daily preset too. To activate updated named functions in an existing shell, run `source "$HOME/.omp/presets/omp-presets.sh"` (the shell removes deleted function definitions if you `unset -f omp-fast omp-balanced omp-smart omp-openai` or open a fresh shell).
 
 ### Optional: interactive `omp` default
 
-By default, plain `omp` runs the global config, and only the named functions (`omp-go`, `ompp go`, …) add a preset. To make plain `omp` launch one preset in **interactive zsh only**, append this block to `~/.zshrc` after the `source` line above. It is a personal, per-machine choice: it is not in `omp-presets.sh`, so `omp-restore` never installs it and other machines keep the global default. This machine uses `claude` (`omp-claude`, Anthropic Enterprise Sonnet 5.6 `:medium`, since 2026-12-29; `hybrid-smart` from 2026-12-21 until 2026-12-29, `go` from 2026-12-15, `hybrid-fast` earlier on 2026-12-21); put another preset name on the `local cfg=` line to change it.
+By default, plain `omp` runs the global config, and only the named functions (`omp-go`, `ompp go`, …) add a preset. To make plain `omp` launch one preset in **interactive zsh only**, append this block to `~/.zshrc` after the `source` line above. It is a personal, per-machine choice: it is not in `omp-presets.sh`, so `omp-restore` never installs it and other machines keep the global default. This machine uses `claude-cheap` (`omp-claude-cheap`, direct Anthropic Sonnet 5.6 `:low` driver, advisor off, since 2026-12-29; `claude` earlier that day, `hybrid-smart` from 2026-12-21 until 2026-12-29, `go` from 2026-12-15, `hybrid-fast` earlier on 2026-12-21); put another preset name on the `local cfg=` line to change it.
 
 ```zsh
 # Interactive `omp` launches one preset overlay. Named presets call `command omp` (no double overlay).
 # Orca's shell integration redefines `omp` at the first prompt (after this file runs), so a one-shot
 # preexec hook re-applies ours before the first command. Inside Orca, `omp` and `omp launch` go
 # through Orca's __orca_omp (status extension) with the subcommand kept first, as Orca dispatches
-# on $1. For commit, use a named preset: this wrapper passes only --config.
+# on $1. For commit, passes the preset through PI_CONFIG_FILES because omp drops --config before commit.
 _omp_daily() {
-  local cfg="$HOME/.omp/presets/claude.yml"
+  local cfg="$HOME/.omp/presets/claude-cheap.yml"
   if [[ ${1:-} == commit ]]; then
     # omp drops --config before commit; pass the overlay through PI_CONFIG_FILES instead
     PI_CONFIG_FILES="${PI_CONFIG_FILES:+$PI_CONFIG_FILES:}$cfg" command omp "$@"
@@ -127,7 +127,7 @@ autoload -Uz add-zsh-hook
 add-zsh-hook preexec _omp_daily_reclaim
 ```
 
-- **Bypass:** `command omp …` runs the global config; `omp-fast`, `omp-go-fast`, `ompp <name>` and the other named presets call `command omp` directly, so their overlay replaces the default instead of stacking on it.
+- **Bypass:** `command omp …` runs the global config (which still routes to Cursor until migrated); `omp-claude`, `omp-claude-cheap`, `omp-go-fast`, `ompp <name>` and the other named presets call `command omp` directly, so their overlay replaces the default instead of stacking on it.
 - **Flags pass through:** `omp --model <selector>`, `--thinking <level>`, `-p` and the rest still apply on top of the preset.
 - **Not affected:** scripts, `zsh -c`, cron and other users never read `~/.zshrc` interactively, so they keep the global config.
 - **Check or remove:** open a new terminal; `bash ~/.claude/skills/omp-config-readme/scripts/overview.sh` prints the wired preset under "wiring". Delete the block to go back to the global default.
@@ -182,7 +182,7 @@ The skills run from `~/.claude/skills/`; this repo is their backup. Ask the agen
 ### `omp-config-readme`: explain the setup (never changes anything)
 
 - "Remind me how my omp setup works."
-- "What's the difference between `omp-fast` and `omp-balanced`?"
+- "What's the difference between `omp-claude` and `omp-claude-cheap`?"
 - "What does the `smol` role do, and when does omp use it?"
 - "How do presets merge with my global `config.yml`?"
 - "What does `prewalk` do in my balanced preset?"
