@@ -181,8 +181,11 @@ audit.load_catalog = load_catalog
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--presets-dir", type=Path, default=audit.PRESETS_DIR,
-                    help="preset overlays for the hybrid tiny check (default ~/.omp/presets; for example a repo checkout)")
-    presets_dir = ap.parse_args().presets_dir.expanduser()
+                    help="preset overlays for the tiny checks (default ~/.omp/presets; for example a repo checkout)")
+    ap.add_argument("--deprecated-presets-dir", type=Path,
+                    help="optional directory of deprecated hybrid-*.yml files to check for tiny as well (never falls back to the live home folder)")
+    args = ap.parse_args()
+    presets_dir = args.presets_dir.expanduser()
     cwd = tempfile.mkdtemp(prefix="omp-audit-test-")
     enabled = Path(cwd) / "enable.yml"
     enabled.write_text(ENABLE)
@@ -289,18 +292,23 @@ def main():
         failures += not ok
         print(f"{'PASS' if ok else 'FAIL'}  hybrid, {name}: warnings {sorted(got)} (want {sorted(want)})")
 
-    # titles and step captions stay on-device in the hybrid presets, with no remote fallback
-    for name in HYBRID_PRESETS:
-        overlay = presets_dir / f"{name}.yml"
+    # titles and step captions stay on-device in the active Claude presets, with no remote fallback
+    tiny_targets = [(name, presets_dir / f"{name}.yml") for name in ("claude", "claude-cheap", "claude-smart")]
+    # older checkouts may still keep the deprecated hybrid presets in presets_dir
+    tiny_targets += [(name, presets_dir / f"{name}.yml") for name in HYBRID_PRESETS
+                     if (presets_dir / f"{name}.yml").exists()]
+    if args.deprecated_presets_dir:
+        tiny_targets += [(name, args.deprecated_presets_dir.expanduser() / f"{name}.yml") for name in HYBRID_PRESETS]
+    for name, overlay in tiny_targets:
         if not overlay.exists():
-            print(f"FAIL  hybrid tiny, {name}: {overlay} missing")
+            print(f"FAIL  tiny, {name}: {overlay} missing")
             failures += 1
             continue
         tiny = (audit.config_get("modelRoles", cwd, overlay) or {}).get("tiny")
         chain = (audit.config_get("retry.fallbackChains", cwd, overlay) or {}).get("tiny")
         ok = tiny == TINY and chain == []
         failures += not ok
-        print(f"{'PASS' if ok else 'FAIL'}  hybrid tiny, {name}: tiny={tiny!r} chain={chain!r} (want {TINY!r}, [])")
+        print(f"{'PASS' if ok else 'FAIL'}  tiny, {name}: tiny={tiny!r} chain={chain!r} (want {TINY!r}, [])")
     return 1 if failures else 0
 
 

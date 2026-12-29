@@ -23,9 +23,10 @@ Later layers win. A preset is just a `--config` overlay on top of the global con
 |---|---|
 | `~/.omp/agent/config.yml` | Global config: roles, fallback chains, advisor, prewalk |
 | `~/.omp/agent/config.yml.bak-*` | Backups taken before edits |
-| `~/.omp/presets/fast.yml`, `smart.yml`, `balanced.yml`, `anthropic.yml`, `openai.yml`, `gemini.yml`, `go.yml`, `go-fast.yml`, `go-smart.yml`, `go-cheap.yml`, `hybrid-fast.yml`, `hybrid-balanced.yml`, `hybrid-smart.yml` | Preset overlays |
-| `~/.omp/presets/omp-presets.sh` | Shell functions `omp-fast`, `omp-smart`, `omp-balanced`, `omp-anthropic`, `omp-openai`, `omp-gemini`, `omp-go`, `omp-go-fast`, `omp-go-smart`, `omp-go-cheap`, `omp-hybrid-fast`, `omp-hybrid-balanced`, `omp-hybrid-smart`, `ompp <name>` |
-| `~/.zshrc` | Last lines `source` the functions file; optionally wrap interactive plain `omp` in a preset (on this machine `go`, see §3 "Interactive default") |
+| `~/.omp/presets/fast.yml`, `smart.yml`, `balanced.yml`, `openai.yml`, `go.yml`, `go-fast.yml`, `go-smart.yml`, `go-cheap.yml`, `claude.yml`, `claude-cheap.yml`, `claude-smart.yml` | Active preset overlays |
+| `omp/deprecated-presets/` (repo), `~/.omp/presets-deprecated/` (machine) | Presets deprecated 2026-12-29: `anthropic.yml`, `gemini.yml`, `hybrid-fast.yml`, `hybrid-balanced.yml`, `hybrid-smart.yml` (outside `manifest.txt` mirroring) |
+| `~/.omp/presets/omp-presets.sh` | Shell functions `omp-fast`, `omp-smart`, `omp-balanced`, `omp-openai`, `omp-go`, `omp-go-fast`, `omp-go-smart`, `omp-go-cheap`, `omp-claude`, `omp-claude-cheap`, `omp-claude-smart`, `ompp <name>` |
+| `~/.zshrc` | Last lines `source` the functions file; wrap interactive plain `omp` in `claude` (`omp-claude`, see §3 "Interactive default") |
 | `~/.omp/presets/catalog-snapshot.json` | Model-catalog baseline for `omp-model-refresh` |
 | `~/.claude/skills/omp-config-audit/` | Audit skill and `scripts/audit.py` |
 | `~/.claude/skills/omp-model-refresh/` | Refresh skill and `scripts/catalog_diff.py` |
@@ -39,16 +40,16 @@ command omp              # always the global config: bypasses any shell wrapper
 omp-fast                 # near-smart quality, faster than balanced in a full-preset race: Cursor GPT-6.3 Astra fast tier, Opus advisor
 omp-smart                # hard problems: Opus high default, Opus xhigh for slow/plan, GPT-6.3 Astra advisor and review
 omp-balanced             # general work: Opus low until the first edit, then Ember 1.1 (prewalk) + Opus high planning + GPT advisor
-omp-anthropic            # Claude-only coding: Sonnet medium throughout + Opus planning/review/advisor
+omp-claude               # Anthropic Enterprise only, balanced/common work: Sonnet 5.6 :medium driver + Opus 5.6 planning/review and advisor
+omp-claude-cheap         # Anthropic Enterprise only, cheaper long processes: Haiku 5.5 driver/subagents + Sonnet 5.6 planning/review, advisor off
+omp-claude-smart         # Anthropic Enterprise only, smart: Opus 5.6 :high driver/plan/review + Sonnet 5.6 subagents/advisor
 omp-openai               # GPT-only coding: GPT-6.2-sol medium throughout + GPT-6.2-astra planning/review/advisor
-omp-gemini               # Gemini-only coding: Gemini 4 Hydrogen high driver + Gemini 4 Carbon planning/review + Gemini 4 Neon advisor
 omp-go                   # OpenCode Go-only ($10 plan): DeepSeek V4.1 Flash driver + Kimi K3.2 Flash planning/review + Ember 1.1 advisor
 omp-go-fast              # OpenCode Go-only, speed variant: omp-go with DeepSeek V4.1 Flash FAST :high (heavy on the shared Go allowance) and a HY4 Flash advisor
 omp-go-smart             # OpenCode Go-only, smart variant: Kimi K3.1 Pro driver and planning/review; ~12x the allowance per task of omp-go
 omp-go-cheap             # OpenCode Go-only low-burn long-process preset: DeepSeek Flash :low driver, HY4 Flash :low smol, GLM-5.3 :high plan/review
-omp-hybrid-fast          # opt-in: omp-fast's Cursor driver/planner/advisor + Go DeepSeek Flash FAST subagents and utilities; no Copilot
-omp-hybrid-balanced      # opt-in: omp-balanced's Cursor roles + Go DeepSeek Flash subagents/prewalk, Go HY4 Flash utilities; no Copilot
-omp-hybrid-smart         # opt-in: omp-smart's Cursor roles + Go HY4 Flash utilities; no Copilot
+# Deprecated 2026-12-29 (files moved to omp/deprecated-presets/ and ~/.omp/presets-deprecated/, functions removed):
+# omp-anthropic (Claude models on Cursor, not direct Anthropic), omp-gemini, omp-hybrid-fast, omp-hybrid-balanced, omp-hybrid-smart
 ompp <name>              # any ~/.omp/presets/<name>.yml
 omp-smart -p "question"  # every omp flag passes through
 omp-fast --resume        # sessions are shared across presets
@@ -66,7 +67,7 @@ omp-fast --resume        # sessions are shared across presets
 
 ### Interactive default (optional, per machine)
 
-A `~/.zshrc` wrapper can make plain `omp` launch one preset overlay in interactive zsh. On this machine it launches `hybrid-smart` (`omp-hybrid-smart`, Cursor Opus 5.6 1M `:high`) since 2026-12-21; earlier that day it launched `hybrid-fast`, from 2026-12-15 `go` (`omp-go`, DeepSeek V4.1 Flash `:high`), and before that `go-fast`. `omp-hybrid-fast` and `omp-fast` stay available as named presets. The README section "Optional: interactive `omp` default" has the exact snippet. It is not part of `omp-presets.sh`, so `omp-restore` never installs it.
+A `~/.zshrc` wrapper can make plain `omp` launch one preset overlay in interactive zsh. On this machine it launches `claude` (`omp-claude`, direct Anthropic Enterprise Sonnet 5.6 `:medium` driver with Opus 5.6 planning/review and advisor) since 2026-12-29; before that `hybrid-smart` from 2026-12-21 until it was deprecated on 2026-12-29, `hybrid-fast` earlier on 2026-12-21, from 2026-12-15 `go` (`omp-go`, DeepSeek V4.1 Flash `:high`), and before that `go-fast`. The Anthropic-only presets (`omp-claude`, `omp-claude-cheap`, `omp-claude-smart`) may draw on Claude Enterprise Extra Usage — check the organization's usage page — and keep every model call on `anthropic/*` (`tiny` local, `web` keyless DuckDuckGo). The README section "Optional: interactive `omp` default" has the exact snippet. It is not part of `omp-presets.sh`, so `omp-restore` never installs it.
 
 - **Scope:** interactive zsh only. Scripts, `zsh -c`, cron and other users still run the binary with the global config.
 - **Bypass:** `command omp …` (global config), or any named preset (`omp-fast`, `omp-go-fast`, `ompp <name>`): those call `command omp` directly, so overlays never stack.
@@ -194,7 +195,7 @@ Extensions add custom roles. In this setup those are `code-review`, `pr-fixes`, 
 ## 6. Gotchas
 
 - **`omp config get` ignores `--config`.** Use `PI_CONFIG_FILES` to inspect a preset.
-- **Preset commits:** omp 19.7.1 drops `--config` before `commit`. Use `omp-<preset> commit [flags]` or `ompp <preset> commit [flags]`: the helper appends that preset to `PI_CONFIG_FILES` for this process only. Go, Go Fast and Go Smart select Go Muse Ember 1.1 `:low` (Go Haiku until 2026-12-21) with a Go HY4 Flash fallback configured; Cursor and Copilot are disabled. The hybrid presets select Go (FAST `:low` in hybrid-fast, HY4 Flash `:low` in the others) with a Cursor fallback. Put flags *after* `commit` (`omp-go commit --dry-run`); leading flags take the normal `--config` path. `-p commit` and `launch commit` remain prompts. The interactive zsh default bypasses the helper: plain `omp commit` can use the global Cursor role, even when plain `omp` launches Go. Use a named preset for Go diffs. `command omp` remains unwrapped. Reload with `source "$HOME/.omp/presets/omp-presets.sh"` or open a new shell.
+- **Preset commits:** omp 19.7.1 drops `--config` before `commit`. Use `omp-<preset> commit [flags]` or `ompp <preset> commit [flags]`: the helper appends that preset to `PI_CONFIG_FILES` for this process only. Go, Go Fast and Go Smart select Go Muse Ember 1.1 `:low` (Go Haiku until 2026-12-21) with a Go HY4 Flash fallback configured; Cursor and Copilot are disabled. The hybrid presets select Go (FAST `:low` in hybrid-fast, HY4 Flash `:low` in the others) with a Cursor fallback. Put flags *after* `commit` (`omp-go commit --dry-run`); leading flags take the normal `--config` path. `-p commit` and `launch commit` remain prompts. The interactive zsh `_omp_daily` wrapper handles `commit` through `PI_CONFIG_FILES` (since 2026-12-29, for `claude.yml`), so plain interactive `omp commit` also stays on the daily preset; earlier it passed `--config` and could use the global Cursor role. Named presets remain the explicit choice for non-daily presets. `command omp` remains unwrapped. Reload with `source "$HOME/.omp/presets/omp-presets.sh"` or open a new shell.
 - **Overlays are strict.** Bad YAML or a missing preset file stops omp at startup. The global config is different: broken YAML is moved to a `.broken-*` backup.
 - **Running sessions don't pick up edits** to presets. Start a new session.
 - **Project layer.** A repo's `.omp/config.yml` sits between global and the preset. Run checks from `/tmp` to exclude it.
