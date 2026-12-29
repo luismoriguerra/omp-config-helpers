@@ -3,7 +3,7 @@ name: omp-config-readme
 description: >-
   Teaches and explains Luis's omp (Oh My Pi) model setup on demand: model roles,
   presets (omp-fast, omp-smart, omp-balanced, omp-anthropic, omp-openai, omp-gemini, omp-go, omp-go-fast, omp-go-smart,
-  omp-hybrid-fast, omp-hybrid-balanced, omp-hybrid-smart, ompp), config layers and merge
+  omp-go-cheap, omp-hybrid-fast, omp-hybrid-balanced, omp-hybrid-smart, ompp), config layers and merge
   rules, fallback chains, advisor, prewalk, provider boundary, and the
   omp-config-audit / omp-model-refresh skills. Use when the user asks how
   something in their omp config works, what a role or setting means, how to use

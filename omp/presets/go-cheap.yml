@@ -1,0 +1,100 @@
+# OpenCode Go low-burn preset for long processes (omp-go-cheap), derived from go.yml on 2026-12-29.
+# OpenCode Go only: every model role is opencode-go/*, tiny is on-device local/falcon-h1-90m and web is web/duckduckgo
+# (no Go model serves search). Go-only guard (like go.yml): every provider OMP can resolve on this machine is listed in
+# disabledProviders below, except opencode-go and web (local needs no entry). Roles outside chat never run model queries
+# here, and model-kind roles do not inherit the default fallback chain.
+# Retention (opencode.ai/docs/go, refreshed 2026-12-29): HY4 Flash, GLM-5.3, MiMo V2.6 Flash and DeepSeek V4.1 Flash keep
+# requests 0 days and do not train on them; Muse Ember 1.1 (advisor only) keeps requests 30 days and does not train on them.
+# DeepSeek's 0-day ZDR agreement is listed only through December 31, 2026. DeepSeek V4.1 Flash also costs 2x list rates on
+# weekdays 08:00-11:00 and 13:00-17:00 EST (Sunday 20:00 to Friday 17:00), which doubles its share of the shared allowance.
+# Allowance: all Go models share one allowance; a model's monthly limit is a burn-rate denominator, not a separate budget.
+# At 200K context (10K fresh, 190K cached in, 2K out) off-peak, estimated share of the monthly allowance per request is
+# deepseek-v4.1-flash ~0.00327%, hy4-flash ~0.00183% (lowest burn of any non-training Go model), glm-5.3 ~0.0361%,
+# muse-ember-1.1 ~0.00297%. Estimates from list prices and caps, not measured session totals: :low vs :high driver effort
+# is the same per token, and only saves allowance if it reduces thinking tokens per completed task (unmeasured).
+
+modelRoles:
+  # Driver: DeepSeek V4.1 Flash at :low to cut thinking-output tokens on routine turns; 1M context, 0.3/1.2 list.
+  default: opencode-go/deepseek-v4.1-flash:low
+  # Low-volume, high-stakes roles: GLM-5.3 at :high ($200 monthly cap -> ~17% less 200K burn per request than K3.2 Flash).
+  # GLM-5.3 planning quality on long tasks here is unmeasured.
+  slow: opencode-go/glm-5.3:high
+  plan: opencode-go/glm-5.3:high
+  code-review: opencode-go/glm-5.3:high
+  pr-fixes: "@default"
+  # smol carries subagent volume: hy4-flash has the largest cap ($100) and the lowest price (0.07/0.281).
+  smol: opencode-go/hy4-flash:low
+  # Utilities run on hy4-flash too (0-day retention) rather than Ember (30-day retention).
+  fast: opencode-go/hy4-flash:low
+  memory: opencode-go/hy4-flash:low
+  widget: opencode-go/hy4-flash:low
+  commit: opencode-go/hy4-flash:low
+  # Pinned to Go so vision and designer never auto-resolve to a provider outside the Go-only boundary.
+  vision: opencode-go/deepseek-v4.1-flash:low
+  designer: opencode-go/glm-5.3:high
+  task: "@default"
+  # Cross-lab reviewer vs a DeepSeek default, off the driver's model so it can review in parallel without competing for
+  # the same model's serving tier. Ember keeps requests 30 days (see header).
+  advisor: opencode-go/muse-ember-1.1:high
+  web: web/duckduckgo
+  tiny: local/falcon-h1-90m
+
+advisor:
+  enabled: true
+  syncBacklog: "off"
+
+prewalk:
+  enabled: false
+
+# Go-only guard (see header).
+disabledProviders:
+  - anthropic
+  - github-copilot
+  - openai-codex
+  - cursor
+  - google-antigravity
+  - google
+  - openrouter
+  - xai
+  - xai-oauth
+  - zai
+  - nace
+
+# Go-only fallbacks. Every chat chain is overridden so no role inherits global Cursor or Anthropic chains.
+retry:
+  fallbackChains:
+    default: [opencode-go/hy4-flash:high]
+    pr-fixes: [opencode-go/hy4-flash:high]
+    task: [opencode-go/hy4-flash:high]
+    slow: [opencode-go/deepseek-v4.1-flash:high]
+    plan: [opencode-go/deepseek-v4.1-flash:high]
+    code-review: [opencode-go/deepseek-v4.1-flash:high]
+    advisor: [opencode-go/mimo-v2.6-flash:high]
+    smol: [opencode-go/deepseek-v4.1-flash:low]
+    fast: [opencode-go/deepseek-v4.1-flash:low]
+    memory: [opencode-go/deepseek-v4.1-flash:low]
+    widget: [opencode-go/deepseek-v4.1-flash:low]
+    commit: [opencode-go/deepseek-v4.1-flash:low]
+    vision: [opencode-go/hy4-flash:low]
+    designer: [opencode-go/deepseek-v4.1-flash:high]
+    web:
+      - web/perplexity
+      - web/zai
+      - web/exa
+      - web/tinyfish
+      - web/jina
+      - web/kagi
+      - web/tavily
+      - web/firecrawl
+      - web/brave
+      - web/kimi
+      - web/parallel
+      - web/synthetic
+      - web/searxng
+      - web/duckduckgo
+      - web/ecosia
+      - web/google
+      - web/mojeek
+      - web/public
+      - web/ollama
+    tiny: []
