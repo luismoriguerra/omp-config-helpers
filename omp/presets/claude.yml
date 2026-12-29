@@ -1,0 +1,80 @@
+# omp-claude: balanced daily preset for common work on the direct Anthropic Enterprise account only.
+# All model roles and chat fallbacks use anthropic/* (Claude Enterprise login via `omp login anthropic`); nothing routes to
+# Cursor, Copilot, OpenCode Go or OpenRouter. tiny stays on-device (local/falcon-h1-90m) and web uses keyless web/duckduckgo.
+# Replaces the earlier local-only test claude.yml on 2026-12-29 (owner request: deprecate Cursor, Claude-only presets on Enterprise).
+# Billing caution: Anthropic Enterprise usage through OMP may draw on Claude Extra Usage rather than included seat usage; check the
+# organization's Claude usage page to confirm. Credential selection is not pinned by config: tier anthropic none avoids the
+# priority-tier fall-through to an API key, and usageAwareFallback false stops quota-aware switching to another stored Anthropic
+# account, but OMP can still pick another stored Anthropic OAuth credential or API key on retries (on the first call too,
+# and env / models.yml / --api-key keys apply). So this preset enforces provider `anthropic`, NOT the Enterprise account
+# alone. Enterprise-only exclusivity is unmet: do not add a personal Anthropic login expecting this preset to keep billing
+# on Enterprise.
+
+modelRoles:
+  default: anthropic/claude-sonnet-5-6:medium
+  plan: anthropic/claude-opus-5-6:high
+  slow: anthropic/claude-opus-5-6:high
+  code-review: anthropic/claude-opus-5-6:high
+  pr-fixes: "@default"
+  task: anthropic/claude-sonnet-5-6:medium
+  vision: anthropic/claude-sonnet-5-6:low
+  designer: anthropic/claude-sonnet-5-6:medium
+  smol: anthropic/claude-haiku-5-5:low
+  fast: anthropic/claude-haiku-5-5:low
+  memory: anthropic/claude-haiku-5-5:low
+  widget: anthropic/claude-haiku-5-5:low
+  commit: anthropic/claude-haiku-5-5:low
+  # Non-blocking reviewer: a different model (Opus) from the Sonnet driver. Same family, so not cross-family independent.
+  # advisor chain is [] so a fallback can never put the reviewer on the driver's model.
+  advisor: anthropic/claude-opus-5-6:medium
+  web: web/duckduckgo
+  tiny: local/falcon-h1-90m
+
+defaultThinkingLevel: medium
+
+tier:
+  anthropic: none
+
+advisor:
+  enabled: true
+  syncBacklog: "off"
+
+prewalk:
+  enabled: false
+
+generate_image:
+  enabled: false
+
+# Anthropic-only boundary: modelRoles and chains only reference anthropic/*, and every non-Anthropic LLM provider is disabled.
+# `web` and `local` stay enabled for search and tiny.
+disabledProviders:
+  - cursor
+  - github-copilot
+  - opencode-go
+  - openrouter
+  - nace
+  - google-antigravity
+  - openai-codex
+  - xai
+  - xai-oauth
+  - opencode-zen
+
+retry:
+  usageAwareFallback: false
+  fallbackChains:
+    default: [anthropic/claude-sonnet-5-5:medium]
+    pr-fixes: [anthropic/claude-sonnet-5-5:medium]
+    task: [anthropic/claude-sonnet-5-5:medium]
+    designer: [anthropic/claude-sonnet-5-5:medium]
+    vision: [anthropic/claude-sonnet-5-5:low]
+    plan: [anthropic/claude-sonnet-5-6:high]
+    slow: [anthropic/claude-sonnet-5-6:high]
+    code-review: [anthropic/claude-sonnet-5-6:high]
+    smol: [anthropic/claude-haiku-5-5:medium]
+    fast: [anthropic/claude-haiku-5-5:medium]
+    memory: [anthropic/claude-haiku-5-5:medium]
+    widget: [anthropic/claude-haiku-5-5:medium]
+    commit: [anthropic/claude-haiku-5-5:medium]
+    advisor: []
+    web: []
+    tiny: []

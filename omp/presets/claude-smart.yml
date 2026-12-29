@@ -1,0 +1,72 @@
+# omp-claude-smart: strongest Claude-only preset on the direct Anthropic Enterprise account.
+# Opus 5.6 :high drives, plans and reviews (pr-fixes follows default); Sonnet 5.6 runs subagents and a non-blocking advisor;
+# Haiku 5.5 :low handles small utility calls. No Cursor, Copilot or Go fallback: chat fallbacks stay inside anthropic/* (Opus 5.5
+# for driver/plan/slow fallback, Sonnet 5.5 for task/designer, Sonnet 5.6 for subagents). Advisor chain is [] so the reviewer
+# never falls back onto the driver's model. Same billing/credential caveats as claude.yml: enforces the `anthropic` provider,
+# NOT Enterprise-only billing (another stored Anthropic account or API key could serve calls; Enterprise exclusivity unmet).
+
+modelRoles:
+  default: anthropic/claude-opus-5-6:high
+  plan: anthropic/claude-opus-5-6:high
+  slow: anthropic/claude-opus-5-6:high
+  code-review: anthropic/claude-opus-5-6:high
+  pr-fixes: "@default"
+  task: anthropic/claude-opus-5-6:medium
+  vision: anthropic/claude-sonnet-5-6:medium
+  designer: anthropic/claude-opus-5-6:medium
+  smol: anthropic/claude-sonnet-5-6:medium
+  fast: anthropic/claude-haiku-5-5:low
+  memory: anthropic/claude-haiku-5-5:low
+  widget: anthropic/claude-haiku-5-5:low
+  commit: anthropic/claude-haiku-5-5:low
+  # Different model from the Opus driver, though still same-family (Claude).
+  advisor: anthropic/claude-sonnet-5-6:high
+  web: web/duckduckgo
+  tiny: local/falcon-h1-90m
+
+defaultThinkingLevel: high
+
+tier:
+  anthropic: none
+
+advisor:
+  enabled: true
+  syncBacklog: "off"
+
+prewalk:
+  enabled: false
+
+generate_image:
+  enabled: false
+
+disabledProviders:
+  - cursor
+  - github-copilot
+  - opencode-go
+  - openrouter
+  - nace
+  - google-antigravity
+  - openai-codex
+  - xai
+  - xai-oauth
+  - opencode-zen
+
+retry:
+  usageAwareFallback: false
+  fallbackChains:
+    default: [anthropic/claude-opus-5-5:high]
+    pr-fixes: [anthropic/claude-opus-5-5:high]
+    plan: [anthropic/claude-opus-5-5:high]
+    slow: [anthropic/claude-opus-5-5:high]
+    code-review: [anthropic/claude-opus-5-5:high]
+    task: [anthropic/claude-sonnet-5-5:medium]
+    designer: [anthropic/claude-sonnet-5-5:medium]
+    vision: [anthropic/claude-sonnet-5-5:medium]
+    smol: [anthropic/claude-sonnet-5-6:high]
+    fast: [anthropic/claude-haiku-5-5:medium]
+    memory: [anthropic/claude-haiku-5-5:medium]
+    widget: [anthropic/claude-haiku-5-5:medium]
+    commit: [anthropic/claude-haiku-5-5:medium]
+    advisor: []
+    web: []
+    tiny: []
