@@ -1,33 +1,36 @@
-# omp-claude-cheap: low-cost long-process preset on the direct Anthropic Enterprise account only.
-# Driver and subagents/utilities run Haiku 5.5 to keep long loops affordable; planning and code review escalate to Sonnet 5.6.
-# Prices from the live anthropic catalog (2026-12-29): Haiku 5.5 is $0.1/$0.5 per 1M (cache read $0.01) up to 100K input and
-# $0.5/$2.5 (cache read $0.05) above 100K; Sonnet 5.6 is $2/$10 (cache read $0.10) at 1M context — 4-20x cheaper on Haiku.
-# Trade-off: Haiku 5.5 as the main driver on long coding tasks is unmeasured here; if tasks need stronger code, use omp-claude.
-# Billing and credential caveats are the same as claude.yml: Enterprise Extra Usage may apply, tier anthropic none and
-# usageAwareFallback false limit (but do not prove) which Anthropic credential serves retries. This preset enforces the
-# `anthropic` provider, NOT the Enterprise account alone: a personal Anthropic login, --api-key, models.yml key or env key
-# could serve requests from the first call onward. Enterprise-only exclusivity is unmet.
+# omp-claude-cheap: lower-cost long-process preset on the direct Anthropic Enterprise account (provider boundary).
+# Sonnet, Opus and Fable only (owner request 2026-12-29): NO Haiku anywhere in roles or fallback chains. `tiny` stays on-device
+# and `web` uses keyless DuckDuckGo.
+# Sonnet 5.6 is the cheapest of the three ($2/$10 per 1M, cache read $0.10, vs Opus 5.6 $4/$20 and Fable 5.2 $8/$40), so Sonnet 5.6
+# `:low` drives and runs most utilities and `vision`; `task`, `designer` and `smol` run Sonnet 5.6 `:medium`; plan, slow and code-review escalate
+# effort on Sonnet 5.6 `:high` rather than switching to Opus/Fable. Fallbacks use Sonnet 5.5 (same Sonnet tier, different model
+# version so failover actually changes the model).
+# Fable 5.2 ($8/$40) is deliberately kept off this preset to protect long-process cost; advisor stays disabled by default (and
+# pinned to Opus 5.6 `:medium` in case it is enabled, chain [] so it can never fall back onto the Sonnet driver).
+# Trade-off: dropping Haiku raises utility/driver per-token list price vs Haiku 5.5 — quality per dollar on long tasks at `:low`
+# effort is unmeasured. Billing and credential caveats: enforces the `anthropic` provider, NOT the Enterprise account alone (a
+# personal Anthropic login, --api-key, models.yml key or env key could serve calls from the first call onward); Enterprise-only
+# exclusivity is unmet, and Claude Extra Usage billing is unverified (check the organization's Claude usage page).
 
 modelRoles:
-  default: anthropic/claude-haiku-5-5:medium
+  default: anthropic/claude-sonnet-5-6:low
   plan: anthropic/claude-sonnet-5-6:high
   slow: anthropic/claude-sonnet-5-6:high
   code-review: anthropic/claude-sonnet-5-6:high
   pr-fixes: "@default"
-  task: anthropic/claude-haiku-5-5:medium
-  vision: anthropic/claude-haiku-5-5:low
+  task: anthropic/claude-sonnet-5-6:medium
+  vision: anthropic/claude-sonnet-5-6:low
   designer: anthropic/claude-sonnet-5-6:medium
-  smol: anthropic/claude-haiku-5-5:low
-  fast: anthropic/claude-haiku-5-5:low
-  memory: anthropic/claude-haiku-5-5:low
-  widget: anthropic/claude-haiku-5-5:low
-  commit: anthropic/claude-haiku-5-5:low
-  # Advisor off by default to save tokens on long runs; pinned to Anthropic in case it is enabled.
-  advisor: anthropic/claude-sonnet-5-6:medium
+  smol: anthropic/claude-sonnet-5-6:medium
+  fast: anthropic/claude-sonnet-5-6:low
+  memory: anthropic/claude-sonnet-5-6:low
+  widget: anthropic/claude-sonnet-5-6:low
+  commit: anthropic/claude-sonnet-5-6:low
+  advisor: anthropic/claude-opus-5-6:medium
   web: web/duckduckgo
   tiny: local/falcon-h1-90m
 
-defaultThinkingLevel: medium
+defaultThinkingLevel: low
 
 tier:
   anthropic: none
@@ -57,19 +60,19 @@ disabledProviders:
 retry:
   usageAwareFallback: false
   fallbackChains:
-    default: [anthropic/claude-sonnet-5-6:low]
-    pr-fixes: [anthropic/claude-sonnet-5-6:low]
-    task: [anthropic/claude-sonnet-5-6:low]
+    default: [anthropic/claude-sonnet-5-5:low]
+    pr-fixes: [anthropic/claude-sonnet-5-5:low]
+    task: [anthropic/claude-sonnet-5-5:medium]
+    designer: [anthropic/claude-sonnet-5-5:medium]
+    vision: [anthropic/claude-sonnet-5-5:low]
     plan: [anthropic/claude-sonnet-5-5:high]
     slow: [anthropic/claude-sonnet-5-5:high]
     code-review: [anthropic/claude-sonnet-5-5:high]
-    designer: [anthropic/claude-sonnet-5-5:medium]
-    vision: [anthropic/claude-haiku-5-5:medium]
-    smol: [anthropic/claude-haiku-5-5:medium]
-    fast: [anthropic/claude-haiku-5-5:medium]
-    memory: [anthropic/claude-haiku-5-5:medium]
-    widget: [anthropic/claude-haiku-5-5:medium]
-    commit: [anthropic/claude-haiku-5-5:medium]
+    smol: [anthropic/claude-sonnet-5-5:medium]
+    fast: [anthropic/claude-sonnet-5-5:low]
+    memory: [anthropic/claude-sonnet-5-5:low]
+    widget: [anthropic/claude-sonnet-5-5:low]
+    commit: [anthropic/claude-sonnet-5-5:low]
     advisor: []
     web: []
     tiny: []

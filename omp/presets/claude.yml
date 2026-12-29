@@ -1,14 +1,15 @@
-# omp-claude: balanced daily preset for common work on the direct Anthropic Enterprise account only.
-# All model roles and chat fallbacks use anthropic/* (Claude Enterprise login via `omp login anthropic`); nothing routes to
-# Cursor, Copilot, OpenCode Go or OpenRouter. tiny stays on-device (local/falcon-h1-90m) and web uses keyless web/duckduckgo.
-# Replaces the earlier local-only test claude.yml on 2026-12-29 (owner request: deprecate Cursor, Claude-only presets on Enterprise).
+# omp-claude: balanced daily preset for common work on the direct Anthropic Enterprise account (provider boundary).
+# All model roles and chat fallbacks use anthropic/* Sonnet, Opus or Fable only (owner request 2026-12-29: Sonnet/Opus/Fable,
+# NO Haiku in roles or chains); nothing routes to Cursor, Copilot, OpenCode Go or OpenRouter. `tiny` stays on-device
+# (local/falcon-h1-90m) and `web` uses keyless web/duckduckgo.
+# Sonnet 5.6 `:medium` drives (pr-fixes follows); Opus 5.6 `:high` plans, handles slow and code-review; utilities and vision run
+# Sonnet 5.6 `:low` instead of Haiku. Advisor is Fable 5.2 `:medium` (a distinct model from both the Sonnet driver and the Opus
+# planner, though the same Claude family); advisor chain is [] so a fallback can never put the reviewer on another model.
+# Cost note: Fable 5.2 lists $8/$40 per 1M (cache read $0.2), 2x Opus 5.6 ($4/$20) and 4x Sonnet 5.6 ($2/$10) on advisor turns.
 # Billing caution: Anthropic Enterprise usage through OMP may draw on Claude Extra Usage rather than included seat usage; check the
-# organization's Claude usage page to confirm. Credential selection is not pinned by config: tier anthropic none avoids the
-# priority-tier fall-through to an API key, and usageAwareFallback false stops quota-aware switching to another stored Anthropic
-# account, but OMP can still pick another stored Anthropic OAuth credential or API key on retries (on the first call too,
-# and env / models.yml / --api-key keys apply). So this preset enforces provider `anthropic`, NOT the Enterprise account
-# alone. Enterprise-only exclusivity is unmet: do not add a personal Anthropic login expecting this preset to keep billing
-# on Enterprise.
+# organization's Claude usage page to confirm. This preset enforces provider `anthropic`, NOT the Enterprise account alone:
+# another stored Anthropic credential or API key (env, models.yml, --api-key) could serve requests from the first call onward.
+# Enterprise-only exclusivity is unmet.
 
 modelRoles:
   default: anthropic/claude-sonnet-5-6:medium
@@ -19,14 +20,12 @@ modelRoles:
   task: anthropic/claude-sonnet-5-6:medium
   vision: anthropic/claude-sonnet-5-6:low
   designer: anthropic/claude-sonnet-5-6:medium
-  smol: anthropic/claude-haiku-5-5:low
-  fast: anthropic/claude-haiku-5-5:low
-  memory: anthropic/claude-haiku-5-5:low
-  widget: anthropic/claude-haiku-5-5:low
-  commit: anthropic/claude-haiku-5-5:low
-  # Non-blocking reviewer: a different model (Opus) from the Sonnet driver. Same family, so not cross-family independent.
-  # advisor chain is [] so a fallback can never put the reviewer on the driver's model.
-  advisor: anthropic/claude-opus-5-6:medium
+  smol: anthropic/claude-sonnet-5-6:low
+  fast: anthropic/claude-sonnet-5-6:low
+  memory: anthropic/claude-sonnet-5-6:low
+  widget: anthropic/claude-sonnet-5-6:low
+  commit: anthropic/claude-sonnet-5-6:low
+  advisor: anthropic/claude-fable-5-2:medium
   web: web/duckduckgo
   tiny: local/falcon-h1-90m
 
@@ -45,8 +44,8 @@ prewalk:
 generate_image:
   enabled: false
 
-# Anthropic-only boundary: modelRoles and chains only reference anthropic/*, and every non-Anthropic LLM provider is disabled.
-# `web` and `local` stay enabled for search and tiny.
+# Anthropic-only boundary: modelRoles and chains only reference anthropic/* Sonnet/Opus/Fable, and every non-Anthropic LLM
+# provider is disabled. `web` and `local` stay enabled for search and tiny.
 disabledProviders:
   - cursor
   - github-copilot
@@ -70,11 +69,11 @@ retry:
     plan: [anthropic/claude-sonnet-5-6:high]
     slow: [anthropic/claude-sonnet-5-6:high]
     code-review: [anthropic/claude-sonnet-5-6:high]
-    smol: [anthropic/claude-haiku-5-5:medium]
-    fast: [anthropic/claude-haiku-5-5:medium]
-    memory: [anthropic/claude-haiku-5-5:medium]
-    widget: [anthropic/claude-haiku-5-5:medium]
-    commit: [anthropic/claude-haiku-5-5:medium]
+    smol: [anthropic/claude-sonnet-5-5:low]
+    fast: [anthropic/claude-sonnet-5-5:low]
+    memory: [anthropic/claude-sonnet-5-5:low]
+    widget: [anthropic/claude-sonnet-5-5:low]
+    commit: [anthropic/claude-sonnet-5-5:low]
     advisor: []
     web: []
     tiny: []

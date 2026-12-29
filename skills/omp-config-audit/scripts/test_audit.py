@@ -185,7 +185,7 @@ def main():
     ap.add_argument("--deprecated-presets-dir", type=Path,
                     help="optional directory of deprecated hybrid-*.yml files to check for tiny as well (never falls back to the live home folder)")
     args = ap.parse_args()
-    presets_dir = args.presets_dir.expanduser()
+    presets_dir = args.presets_dir.expanduser().resolve()
     cwd = tempfile.mkdtemp(prefix="omp-audit-test-")
     enabled = Path(cwd) / "enable.yml"
     enabled.write_text(ENABLE)
@@ -298,7 +298,7 @@ def main():
     tiny_targets += [(name, presets_dir / f"{name}.yml") for name in HYBRID_PRESETS
                      if (presets_dir / f"{name}.yml").exists()]
     if args.deprecated_presets_dir:
-        tiny_targets += [(name, args.deprecated_presets_dir.expanduser() / f"{name}.yml") for name in HYBRID_PRESETS]
+        tiny_targets += [(name, args.deprecated_presets_dir.expanduser().resolve() / f"{name}.yml") for name in HYBRID_PRESETS]
     for name, overlay in tiny_targets:
         if not overlay.exists():
             print(f"FAIL  tiny, {name}: {overlay} missing")
